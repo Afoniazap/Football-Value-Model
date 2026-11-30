@@ -1,4 +1,5 @@
 import { errorResult, providerResult, SourceStatus } from "./providerResult.js";
+import { withRegulationFullTime } from "./footballDataScore.js";
 
 function dateOnly(date) {
   return date.toISOString().slice(0, 10);
@@ -94,14 +95,19 @@ export async function fetchCompetitionContext({ request, token, code }) {
       }
     }
 
+    // Feature inputs must use 90-minute scores; drop matches whose regulation
+    // score is unavailable instead of treating them as 0-0 or using ET totals.
+    const regulationMatches = finishedMatches.map(withRegulationFullTime).filter(Boolean);
+    const droppedNoRegulationScore = finishedMatches.length - regulationMatches.length;
+
     return providerResult({
       status: SourceStatus.OK,
       source,
       data: {
         standings,
-        matches: finishedMatches.slice(-300)
+        matches: regulationMatches.slice(-300)
       },
-      meta: { code, historySeason, historyFallbackError }
+      meta: { code, historySeason, historyFallbackError, droppedNoRegulationScore }
     });
   } catch (error) {
     return errorResult(source, error, { code });

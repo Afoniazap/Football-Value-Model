@@ -1,4 +1,5 @@
 import { errorResult, providerResult, SourceStatus } from "../providerResult.js";
+import { regulationScore } from "../footballDataScore.js";
 
 function resultFromScore(homeGoals, awayGoals) {
   if (homeGoals > awayGoals) return "H";
@@ -6,15 +7,20 @@ function resultFromScore(homeGoals, awayGoals) {
   return "D";
 }
 
-function normalizeFinishedResult(match) {
-  const homeGoals = Number(match.score?.fullTime?.home);
-  const awayGoals = Number(match.score?.fullTime?.away);
-  if (match.status !== "FINISHED" || !Number.isFinite(homeGoals) || !Number.isFinite(awayGoals)) return null;
+export function normalizeFinishedResult(match) {
+  if (match?.status !== "FINISHED") return null;
+  // Markets settle on the 90-minute score; extra time / shootouts are excluded.
+  const regulation = regulationScore(match);
+  if (!regulation) return null;
+  const homeGoals = regulation.home;
+  const awayGoals = regulation.away;
   return {
     fixtureId: String(match.id),
     homeGoals,
     awayGoals,
     result: resultFromScore(homeGoals, awayGoals),
+    scoreBasis: "REGULATION",
+    duration: regulation.duration,
     finishedAt: match.lastUpdated || null,
     resultFetchedAt: new Date().toISOString()
   };
