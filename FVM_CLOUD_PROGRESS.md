@@ -1,5 +1,21 @@
 # FVM Cloud Progress
 
+## Run 2026-11-30
+Baseline: `npm test` green (parity..18) on 478dcfe before changes.
+
+### Fixed (confirmed)
+- **Extra-time / penalty-shootout goals leaked into 90-minute data** (`src/providers/footballDataScore.js`, new). football-data v4 `score.fullTime` is the whole-match score (ET goals; for `PENALTY_SHOOTOUT` also shootout goals); the 90' score is `score.regularTime` when `score.duration !== "REGULAR"`. Code read `fullTime` everywhere.
+  - Settlement (`providers/results/footballDataResults.js`): a 1-1 (90') won 4-3 on pens was graded result `H`, 9 goals. Before: `{"homeGoals":5,"awayGoals":4,"result":"H"}`; after: `{"homeGoals":1,"awayGoals":1,"result":"D","scoreBasis":"REGULATION"}`. Draw/Under signals were graded LOSS, home/Over WIN.
+  - Backtest (`historical/normalize.js`) and live context features (`providers/footballData.js` → production form, challenger league rates/form/Elo, shadow tables) now use the regulation score. Non-regular matches without `regularTime` → unavailable (excluded, counted in `meta.droppedNoRegulationScore`), never guessed.
+  - Affects only cup/knockout competitions (CL, EL, CLI). Settlement *rules* unchanged (graders untouched); this is input normalization. Already-stored settlements are NOT rewritten.
+  - Test: `tests/stage19.test.js` (in `npm test`).
+- Poisson audit (`model/challenger/poisson.js`): 1X2 sums to 1 (err ≤2e-16). Truncation at maxGoals=8 loses up to 0.8% mass at clamp extremes (λH=3.2, λA=2.8), renormalized proportionally → ≤~0.1pp distortion. No fix needed.
+
+### Open (found this run)
+- Stored settlements in runtime `data/` for CL/EL/CLI knockout matches decided after 90' may be wrong; needs owner-approved re-audit (cannot see `data/` from cloud; changing historical settlements requires approval).
+- `model/probability.js` `recentForm` and `challenger/formAdjustment.js` treat null/missing scores as 0 (`Number(x) || 0`) → would count as 0-0 draw. football-data `status=FINISHED` normally has scores, so low risk; production model math is protected — left as is.
+- `npm run doctor` cannot run in cloud: requires `.env` (ALLOWED_CHAT_IDS). Pre-existing.
+
 ## Run 2026-10-08
 Baseline: `npm test` green (stages parity..17) before changes.
 
@@ -17,6 +33,11 @@ Baseline: `npm test` green (stages parity..17) before changes.
 - `bestH2H` picks the single bookmaker row with highest odds sum (not best price per outcome); marked TODO in code. Protected logic (edge/EV inputs) — needs owner decision.
 - Not yet audited: Poisson/Asian totals/BTTS, DQ/SCI/MAI/FDS, calibration/ROI on history, Telegram market display, Mirassol–Vitória anomaly in stored signals (no runtime `data/` in cloud checkout).
 
-### Next
-1. Audit `src/model/challenger/*` (Poisson, calibration) with property tests (probabilities sum to 1, monotonicity, truncation at maxGoals=8).
+### Next (superseded by run 2026-11-30 list below)
+1. (done 2026-11-30: Poisson) Audit `src/model/challenger/*` (Poisson, calibration) with property tests (probabilities sum to 1, monotonicity, truncation at maxGoals=8).
 2. Audit risk/quality scores and temporal safety in `historical/featureSnapshot.js`.
+
+### Next (as of 2026-11-30)
+1. Audit temporal safety of `historical/featureSnapshot.js` + live context (standings snapshot taken at fetch time vs kickoff for backtests).
+2. Audit DQ/Risk/confidence scoring and VALUE/NEAR/WAIT/NO_BET classification (`src/decision/classify.js`, `src/quality`, `src/risk`) for inconsistent inputs.
+3. Verify legacy `src/bot.js` is dead code.
