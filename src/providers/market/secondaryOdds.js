@@ -74,11 +74,14 @@ function apiErrors(payload) {
     .map(([code, message]) => ({ code, message: String(message) }));
 }
 
-function betKey(name = "") {
-  const normalized = String(name).toLowerCase();
-  if (normalized.includes("match winner") || normalized === "1x2") return "h2h";
-  if (normalized.includes("goals over/under") || normalized.includes("over/under")) return "totals";
-  if (normalized.includes("asian handicap")) return "spreads";
+// Exact full-time market names only. Substring matching mapped period/team
+// variants ("Goals Over/Under First Half", "Asian Handicap First Half",
+// "Total - Home") onto full-time totals/spreads.
+export function betKey(name = "") {
+  const normalized = String(name).trim().toLowerCase().replace(/\s+/g, " ");
+  if (normalized === "match winner" || normalized === "1x2") return "h2h";
+  if (normalized === "goals over/under" || normalized === "over/under") return "totals";
+  if (normalized === "asian handicap") return "spreads";
   return null;
 }
 

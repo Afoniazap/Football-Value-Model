@@ -154,6 +154,12 @@ export function findOddsEvent(fixture, events) {
   return matchOddsEvent(fixture, events).event;
 }
 
+function validDecimalPrice(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const price = Number(value);
+  return Number.isFinite(price) && price > 1 ? price : null;
+}
+
 export function bestH2H(event) {
   if (!event) return null;
   let best = null;
@@ -169,11 +175,13 @@ export function bestH2H(event) {
 
     const row = {
       bookmaker: book.title,
-      home: values[event.home_team],
-      draw: values.Draw,
-      away: values[event.away_team]
+      home: validDecimalPrice(values[event.home_team]),
+      draw: validDecimalPrice(values.Draw),
+      away: validDecimalPrice(values[event.away_team])
     };
 
+    // A decimal price must be a finite number > 1. String prices would be
+    // concatenated in the sum below, and 0/1.0/NaN rows are provider errors.
     if (!row.home || !row.draw || !row.away) continue;
     const score = row.home + row.draw + row.away;
     const bestScore = best ? best.home + best.draw + best.away : 0;

@@ -101,11 +101,13 @@ function providerErrorCode(error, status) {
   return status;
 }
 
-function marketKey(name = "") {
-  const normalized = String(name).toLowerCase();
+// Exact full-time market names only: "Spread HT", "Asian Handicap First Half"
+// or 3-way "European Handicap" must not be treated as full-time Asian spreads.
+export function marketKey(name = "") {
+  const normalized = String(name).trim().toLowerCase().replace(/\s+/g, " ");
   if (["ml", "moneyline", "moneyline_3way", "match winner", "1x2", "h2h"].includes(normalized)) return "h2h";
-  if (normalized === "spread" || normalized.includes("handicap")) return "spreads";
-  if (normalized === "totals" || normalized === "goals over/under" || normalized === "over/under") return "totals";
+  if (["spread", "spreads", "asian handicap"].includes(normalized)) return "spreads";
+  if (["totals", "goals over/under", "over/under"].includes(normalized)) return "totals";
   return null;
 }
 
