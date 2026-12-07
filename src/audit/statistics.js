@@ -62,6 +62,7 @@ function probabilityStats(rows, probabilityKey) {
 function oddsBand(odds) {
   const price = Number(odds);
   if (!Number.isFinite(price) || price <= 1) return "N/A";
+  if (price < 1.5) return "<1.50";
   if (price < 1.8) return "1.50-1.79";
   if (price < 2) return "1.80-1.99";
   if (price < 2.5) return "2.00-2.49";

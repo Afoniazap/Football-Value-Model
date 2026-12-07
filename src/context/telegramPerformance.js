@@ -8,13 +8,20 @@ export function calculateTelegramPerformance(records = []) {
   const pushes = graded.filter(record => record.outcome === "PUSH").length;
   const settled = wins + losses;
   const odds = graded.map(record => Number(record.pick?.odds)).filter(value => Number.isFinite(value) && value > 1);
+  // ROI only over picks with a valid price: previously a WIN without odds was
+  // dropped while a LOSS without odds still counted -1, biasing ROI downward.
   const returns = graded.flatMap(record => {
     const price = Number(record.pick?.odds);
+    if (!Number.isFinite(price) || price <= 1) return [];
     if (record.outcome === "PUSH") return [0];
     if (record.outcome === "LOSS") return [-1];
-    return Number.isFinite(price) && price > 1 ? [price - 1] : [];
+    return [price - 1];
   });
-  const clvValues = graded.map(record => Number(record.clv)).filter(Number.isFinite);
+  // Number(null) === 0: missing CLV must stay N/A, not be averaged in as 0.
+  const clvValues = graded
+    .filter(record => record.clv !== null && record.clv !== undefined && record.clv !== "")
+    .map(record => Number(record.clv))
+    .filter(Number.isFinite);
   return {
     ...EMPTY_TELEGRAM_PERFORMANCE,
     picks: picks.length, gradedPicks: graded.length, wins, losses, pushes,
