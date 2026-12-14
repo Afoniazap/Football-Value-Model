@@ -245,6 +245,20 @@ export function createHistoryStore(root, { runtimeRoot = resolveRuntimeRoot(root
     return issued;
   }
 
+  function earlySeasonFields(early, selection) {
+    if (!early || early.status !== "OK") return {};
+    const candidate = early.market?.candidates?.find(row => row.key === selection);
+    return {
+      earlySeasonModel: early.modelVersion,
+      earlySeasonWeight: early.weight,
+      earlySeasonProbability: early.probabilities,
+      earlySeasonSelectionProbability: early.probabilities[selection],
+      earlySeasonEdge: candidate?.edge ?? null,
+      earlySeasonEV: candidate?.ev ?? null,
+      earlySeasonShadowCategory: early.shadowCategory
+    };
+  }
+
   function appendShadowSignals({ analysisId, analysedAt, items, revisionThreshold = 0.02 }) {
     const existing = readJsonl(shadowSignalsFile);
     const latestById = new Map();
@@ -306,6 +320,7 @@ export function createHistoryStore(root, { runtimeRoot = resolveRuntimeRoot(root
           providerStatuses: item.diagnostics?.providerHealth ?? null,
           disagreementStatus: shadow.disagreementStatus,
           topPickAgreement: shadow.topPickAgreement,
+          ...earlySeasonFields(shadow.earlySeason, selection),
           createdAt: analysedAt
         });
       }
