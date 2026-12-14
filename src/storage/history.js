@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { calculateClv, findClosingQuote } from "../audit/clv.js";
+import { calculateClv, findClosingOdds, findClosingQuote } from "../audit/clv.js";
 import { cumulativeStatistics, dailyAudit } from "../audit/statistics.js";
 import { settleSignal } from "../audit/settlement.js";
 import { scoreFinishedShadow, shadowSummary } from "../shadow/scoring.js";
@@ -245,6 +245,20 @@ export function createHistoryStore(root, { runtimeRoot = resolveRuntimeRoot(root
     return issued;
   }
 
+  function earlySeasonFields(early, selection) {
+    if (!early || early.status !== "OK") return {};
+    const candidate = early.market?.candidates?.find(row => row.key === selection);
+    return {
+      earlySeasonModel: early.modelVersion,
+      earlySeasonWeight: early.weight,
+      earlySeasonProbability: early.probabilities,
+      earlySeasonSelectionProbability: early.probabilities[selection],
+      earlySeasonEdge: candidate?.edge ?? null,
+      earlySeasonEV: candidate?.ev ?? null,
+      earlySeasonShadowCategory: early.shadowCategory
+    };
+  }
+
   function appendShadowSignals({ analysisId, analysedAt, items, revisionThreshold = 0.02 }) {
     const existing = readJsonl(shadowSignalsFile);
     const latestById = new Map();
@@ -306,6 +320,7 @@ export function createHistoryStore(root, { runtimeRoot = resolveRuntimeRoot(root
           providerStatuses: item.diagnostics?.providerHealth ?? null,
           disagreementStatus: shadow.disagreementStatus,
           topPickAgreement: shadow.topPickAgreement,
+          ...earlySeasonFields(shadow.earlySeason, selection),
           createdAt: analysedAt
         });
       }
@@ -390,7 +405,10 @@ export function createHistoryStore(root, { runtimeRoot = resolveRuntimeRoot(root
     const settlement = settleSignal(signal, result, 1);
     if (!settlement || settlement.status === "UNSUPPORTED") return null;
     const closing = findClosingQuote({ signal, marketQuotes, closingWindowMinutes });
-    const clv = calculateClv({ signal, closing });
+    const allClosingOdds = signal.market === "h2h"
+      ? findClosingOdds({ signal, marketQuotes, closingWindowMinutes })
+      : null;
+    const clv = calculateClv({ signal, closing, allClosingOdds });
     const row = {
       ...settlement,
       settledAt,

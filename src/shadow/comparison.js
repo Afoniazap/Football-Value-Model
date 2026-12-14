@@ -2,6 +2,7 @@ import { bestH2H } from "../market/oddsMatching.js";
 import { removeMargin } from "../market/margin.js";
 import { buildChallengerModel, CHALLENGER_VARIANTS } from "../model/challenger/probability.js";
 import { applyTemperature } from "../model/challenger/calibration.js";
+import { buildEarlySeasonModel, EARLY_SEASON_MODEL_VERSION } from "../model/probability.js";
 
 export const CHALLENGER_TEMPERATURE = 1.175;
 export const CHALLENGER_MODEL_V1_CALIBRATED = "CHALLENGER_MODEL_V1_CALIBRATED";
@@ -92,6 +93,30 @@ export function buildCalibratedChallenger(fixture, context) {
   };
 }
 
+// Shadow-only early-season shrinkage of the baseline model (owner decision
+// 2026-12-14). Logged next to the official model; it does not feed the
+// disagreement gate, official categories or settlements.
+export function buildEarlySeasonShadow(fixture, context, baseline, oddsEvent, config) {
+  const early = buildEarlySeasonModel(fixture, context);
+  if (!early.model) {
+    return { status: "N/A", modelVersion: EARLY_SEASON_MODEL_VERSION, probabilities: null };
+  }
+  const probabilities = { home: early.model.home, draw: early.model.draw, away: early.model.away };
+  const market = marketCandidates(probabilities, oddsEvent, config, baseline.dataQuality);
+  const weight = Math.min(early.model.shrinkage.homeWeight, early.model.shrinkage.awayWeight);
+  return {
+    status: "OK",
+    modelVersion: EARLY_SEASON_MODEL_VERSION,
+    probabilities,
+    weight,
+    shrinkageActive: weight < 1,
+    differenceFromBaseline: probabilityDifferences(baseline.model, probabilities),
+    topPick: topPick(probabilities),
+    market,
+    shadowCategory: market.category || "wait"
+  };
+}
+
 export function buildShadowComparison({ fixture, context, baseline, oddsEvent, config, providerHealth }) {
   if (!baseline.model || !context?.matches?.length) {
     return {
@@ -109,6 +134,7 @@ export function buildShadowComparison({ fixture, context, baseline, oddsEvent, c
   const challengerMarket = marketCandidates(challenger.model, oddsEvent, config, baseline.dataQuality);
   const baselineTop = topPick(baseline.model);
   const challengerTop = topPick(challenger.model);
+  const earlySeason = buildEarlySeasonShadow(fixture, context, baseline, oddsEvent, config);
 
   return {
     shadowStatus: challenger.model ? "OK" : "N/A",
@@ -134,6 +160,7 @@ export function buildShadowComparison({ fixture, context, baseline, oddsEvent, c
       market: challengerMarket,
       shadowCategory: challengerMarket.category || "wait"
     },
+    earlySeason,
     differences,
     topPickAgreement: Boolean(baselineTop && challengerTop && baselineTop.key === challengerTop.key),
     disagreementStatus: differences ? disagreementStatus(differences) : "MODEL_N/A",

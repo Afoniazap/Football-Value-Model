@@ -12,7 +12,12 @@ export function scoreFinishedShadow(record, actualResult) {
     challengerLogLoss: logLoss(record.challengerProbability, actualResult),
     baselineTopPickCorrect: predictedResult(record.baselineProbability) === actualResult,
     challengerTopPickCorrect: predictedResult(record.challengerProbability) === actualResult,
-    actualVector: actualVector(actualResult)
+    actualVector: actualVector(actualResult),
+    ...(record.earlySeasonProbability ? {
+      earlySeasonBrier: multiclassBrier(record.earlySeasonProbability, actualResult),
+      earlySeasonLogLoss: logLoss(record.earlySeasonProbability, actualResult),
+      earlySeasonTopPickCorrect: predictedResult(record.earlySeasonProbability) === actualResult
+    } : {})
   };
 }
 
@@ -50,6 +55,16 @@ export function shadowSummary(records) {
     challenger: modelStats(rows, "challengerProbability"),
     topPickAgreementRate: rows.length ? agreement / rows.length : null,
     strongDisagreementCount: strong.length,
+    // Early-season shrinkage (shadow only): compared on matches where the
+    // shrinkage actually changed the model (weight < 1).
+    earlySeason: (() => {
+      const early = rows.filter(row => row.earlySeasonProbability && Number(row.earlySeasonWeight) < 1);
+      return {
+        sampleSize: early.length,
+        baseline: modelStats(early, "baselineProbability"),
+        shrunk: modelStats(early, "earlySeasonProbability")
+      };
+    })(),
     strongDisagreement: {
       baselineAccuracy: modelStats(strong, "baselineProbability").accuracy,
       challengerAccuracy: modelStats(strong, "challengerProbability").accuracy
