@@ -1,5 +1,20 @@
 const EPSILON = 1e-9;
 
+// A missing score (null/undefined/"") must never be coerced to 0 goals:
+// Number(null) === 0 would fabricate a 0:0 result and a permanent settlement.
+export function goalCount(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string" && value.trim() === "") return null;
+  const goals = Number(value);
+  return Number.isInteger(goals) && goals >= 0 ? goals : null;
+}
+
+function scorePair(homeGoals, awayGoals) {
+  const home = goalCount(homeGoals);
+  const away = goalCount(awayGoals);
+  return home === null || away === null ? null : { home, away };
+}
+
 function normalizeSelection(selection) {
   const value = String(selection || "").toLowerCase();
   if (["п1", "p1", "home", "h", "1"].includes(value)) return "home";
@@ -37,15 +52,18 @@ function combineHalfGrades(first, second) {
 export function grade1X2({ selection, homeGoals, awayGoals }) {
   const selected = normalizeSelection(selection);
   if (!["home", "draw", "away"].includes(selected)) return "UNSUPPORTED";
-  const result = homeGoals > awayGoals ? "home" : homeGoals < awayGoals ? "away" : "draw";
+  const score = scorePair(homeGoals, awayGoals);
+  if (!score) return "UNSETTLED";
+  const result = score.home > score.away ? "home" : score.home < score.away ? "away" : "draw";
   return selected === result ? "WIN" : "LOSS";
 }
 
 export function gradeOverUnder({ selection, line, homeGoals, awayGoals }) {
   const selected = normalizeSelection(selection);
   if (!["over", "under"].includes(selected)) return "UNSUPPORTED";
-  const total = Number(homeGoals) + Number(awayGoals);
-  if (!Number.isFinite(total)) return "UNSETTLED";
+  const score = scorePair(homeGoals, awayGoals);
+  if (!score) return "UNSETTLED";
+  const total = score.home + score.away;
   const halves = splitQuarterLine(line);
   const grades = halves.map(part => {
     const diff = selected === "over" ? total - part : part - total;
@@ -57,10 +75,11 @@ export function gradeOverUnder({ selection, line, homeGoals, awayGoals }) {
 export function gradeAsianHandicap({ selection, line, homeGoals, awayGoals }) {
   const selected = normalizeSelection(selection);
   if (!["home", "away"].includes(selected)) return "UNSUPPORTED";
-  if (!Number.isFinite(Number(homeGoals)) || !Number.isFinite(Number(awayGoals))) return "UNSETTLED";
+  const score = scorePair(homeGoals, awayGoals);
+  if (!score) return "UNSETTLED";
   const rawDiff = selected === "home"
-    ? Number(homeGoals) - Number(awayGoals)
-    : Number(awayGoals) - Number(homeGoals);
+    ? score.home - score.away
+    : score.away - score.home;
   const halves = splitQuarterLine(line);
   const grades = halves.map(part => gradeHalf(rawDiff + part));
   return combineHalfGrades(grades[0], grades[1]);

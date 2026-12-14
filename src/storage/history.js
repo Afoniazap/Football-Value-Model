@@ -388,7 +388,9 @@ export function createHistoryStore(root, { runtimeRoot = resolveRuntimeRoot(root
     if (existing) return existing;
 
     const settlement = settleSignal(signal, result, 1);
-    if (!settlement || settlement.status === "UNSUPPORTED") return null;
+    // UNSETTLED must not be persisted: an existing settlement row is final and
+    // would block the real settlement once the score becomes available.
+    if (!settlement || settlement.status === "UNSUPPORTED" || settlement.status === "UNSETTLED") return null;
     const closing = findClosingQuote({ signal, marketQuotes, closingWindowMinutes });
     const clv = calculateClv({ signal, closing });
     const row = {

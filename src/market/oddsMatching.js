@@ -174,7 +174,9 @@ export function bestH2H(event) {
       away: values[event.away_team]
     };
 
-    if (!row.home || !row.draw || !row.away) continue;
+    // Decimal odds must be finite and > 1.0; 1.00/0 are suspended or placeholder
+    // prices and would distort the margin-free market probabilities.
+    if (![row.home, row.draw, row.away].every(price => Number.isFinite(price) && price > 1)) continue;
     const score = row.home + row.draw + row.away;
     const bestScore = best ? best.home + best.draw + best.away : 0;
     // TODO: bestH2H later -> market consensus.
