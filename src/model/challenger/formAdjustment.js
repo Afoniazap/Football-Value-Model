@@ -41,8 +41,10 @@ export function formLambdaFactors(context, fixture, options = {}) {
   const cap = options.cap ?? 0.08;
   const home = weightedRecentPoints(context, fixture.homeId, options.limit ?? 6, options.decay ?? 0.72);
   const away = weightedRecentPoints(context, fixture.awayId, options.limit ?? 6, options.decay ?? 0.72);
-  const ppgDiff = ((home.pointsPerGame || 1) - (away.pointsPerGame || 1)) / 3;
-  const gdDiff = ((home.goalDiffPerGame || 0) - (away.goalDiffPerGame || 0)) / 4;
+  // weightedRecentPoints already returns neutral values when a team has no games;
+  // a genuine 0.00 PPG (all recent games lost) must not be replaced by the neutral 1.
+  const ppgDiff = ((home.pointsPerGame ?? 1) - (away.pointsPerGame ?? 1)) / 3;
+  const gdDiff = ((home.goalDiffPerGame ?? 0) - (away.goalDiffPerGame ?? 0)) / 4;
   const effect = clamp((ppgDiff * 0.06) + (gdDiff * 0.03), -cap, cap);
 
   return {

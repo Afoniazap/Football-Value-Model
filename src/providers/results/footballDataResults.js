@@ -1,4 +1,5 @@
 import { errorResult, providerResult, SourceStatus } from "../providerResult.js";
+import { goalCount } from "../../audit/settlement.js";
 
 function resultFromScore(homeGoals, awayGoals) {
   if (homeGoals > awayGoals) return "H";
@@ -7,9 +8,9 @@ function resultFromScore(homeGoals, awayGoals) {
 }
 
 function normalizeFinishedResult(match) {
-  const homeGoals = Number(match.score?.fullTime?.home);
-  const awayGoals = Number(match.score?.fullTime?.away);
-  if (match.status !== "FINISHED" || !Number.isFinite(homeGoals) || !Number.isFinite(awayGoals)) return null;
+  const homeGoals = goalCount(match.score?.fullTime?.home);
+  const awayGoals = goalCount(match.score?.fullTime?.away);
+  if (match.status !== "FINISHED" || homeGoals === null || awayGoals === null) return null;
   return {
     fixtureId: String(match.id),
     homeGoals,
