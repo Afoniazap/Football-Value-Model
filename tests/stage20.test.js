@@ -9,6 +9,8 @@ import {
 import { buildShadowComparison, buildEarlySeasonShadow } from "../src/shadow/comparison.js";
 import { applyShadowDisagreementGate } from "../src/shadow/gate.js";
 import { scoreFinishedShadow, shadowSummary } from "../src/shadow/scoring.js";
+import { bestH2H } from "../src/market/oddsMatching.js";
+import { classify } from "../src/decision/classify.js";
 
 const config = { minEdgePercent: 4, minDataQuality: 65 };
 const fixture = { id: "f1", homeId: 1, awayId: 2, home: "Leaders", away: "Bottom" };
@@ -122,4 +124,46 @@ const summary = shadowSummary([{ ...record, actualResult: "home" }]);
 assert.equal(summary.earlySeason.sampleSize, 1);
 assert.ok(summary.earlySeason.shrunk.brier !== null);
 
-console.log("Stage 20 tests OK: early-season shrinkage in shadow only, production model and gate unchanged.");
+// ---- Market median (owner decision 2026-12-14) ----
+function book(title, home, draw, away) {
+  return { title, markets: [{ key: "h2h", outcomes: [
+    { name: "Leaders", price: home }, { name: "Draw", price: draw }, { name: "Bottom", price: away }
+  ] }] };
+}
+const ev = books => ({ home_team: "Leaders", away_team: "Bottom", bookmakers: books });
+
+// One outlier book (valid but anomalous prices) no longer wins.
+const withOutlier = ev([
+  book("A", 2.05, 3.30, 3.60),
+  book("B", 2.10, 3.25, 3.50),
+  book("C", 2.00, 3.40, 3.70),
+  book("Outlier", 1.01, 30, 99)
+]);
+const med = bestH2H(withOutlier);
+assert.equal(med.home, 2.025);
+assert.equal(med.draw, 3.35);
+assert.equal(med.away, 3.65);
+assert.equal(med.consensus.method, "median");
+assert.equal(med.consensus.books, 4);
+assert.ok(med.bookmaker.startsWith("Медиана рынка"));
+
+// Odd count -> middle value; invalid rows (<=1, non-finite, string junk) are skipped; numeric strings accepted.
+const odd = bestH2H(ev([
+  book("A", 2.0, 3.3, 3.6), book("B", "2.2", 3.1, 3.4), book("C", 2.4, 3.0, 3.2),
+  book("Broken", 1.0, 3.2, 99), book("Junk", "n/a", 3.2, 4)
+]));
+assert.deepEqual([odd.home, odd.draw, odd.away, odd.consensus.books], [2.2, 3.1, 3.4, 3]);
+
+// Single valid book keeps its own row and name (parity with previous behaviour).
+assert.deepEqual(bestH2H(ev([book("Solo", 1.9, 3.4, 4.2)])), { bookmaker: "Solo", home: 1.9, draw: 3.4, away: 4.2 });
+assert.equal(bestH2H(ev([book("Broken", 1.0, 3.2, 99)])), null);
+assert.equal(bestH2H(ev([])), null);
+assert.equal(bestH2H(null), null);
+
+// Before: max-odds-sum picked the outlier and showed a fake away edge. After: no fake VALUE.
+const item = { model: { home: 0.48, draw: 0.27, away: 0.25 }, dataQuality: 80 };
+const classified = classify(item, withOutlier, config);
+assert.notEqual(classified.category, "value");
+assert.ok(classified.candidate.edge < 4);
+
+console.log("Stage 20 tests OK: early-season shrinkage in shadow only, production gate unchanged; bestH2H uses market median.");

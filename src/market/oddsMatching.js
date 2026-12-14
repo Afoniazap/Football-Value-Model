@@ -154,9 +154,27 @@ export function findOddsEvent(fixture, events) {
   return matchOddsEvent(fixture, events).event;
 }
 
+function validPrice(value) {
+  const price = Number(value);
+  return Number.isFinite(price) && price > 1 ? price : null;
+}
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const value = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return Math.round(value * 1000) / 1000;
+}
+
+export const MARKET_MEDIAN_BOOKMAKER = "Медиана рынка";
+
+// Owner decision 2026-12-14: market consensus instead of "max odds sum".
+// Each 1X2 price is the median across bookmakers with a complete, valid row,
+// so a single outlier book can no longer create a fake edge. With one valid
+// book its own row is returned unchanged.
 export function bestH2H(event) {
   if (!event) return null;
-  let best = null;
+  const rows = [];
 
   for (const book of event.bookmakers || []) {
     const market = book.markets?.find(m => m.key === "h2h");
@@ -169,16 +187,22 @@ export function bestH2H(event) {
 
     const row = {
       bookmaker: book.title,
-      home: values[event.home_team],
-      draw: values.Draw,
-      away: values[event.away_team]
+      home: validPrice(values[event.home_team]),
+      draw: validPrice(values.Draw),
+      away: validPrice(values[event.away_team])
     };
 
     if (!row.home || !row.draw || !row.away) continue;
-    const score = row.home + row.draw + row.away;
-    const bestScore = best ? best.home + best.draw + best.away : 0;
-    // TODO: bestH2H later -> market consensus.
-    if (!best || score > bestScore) best = row;
+    rows.push(row);
   }
-  return best;
+
+  if (!rows.length) return null;
+  if (rows.length === 1) return rows[0];
+  return {
+    bookmaker: `${MARKET_MEDIAN_BOOKMAKER} (${rows.length})`,
+    home: median(rows.map(row => row.home)),
+    draw: median(rows.map(row => row.draw)),
+    away: median(rows.map(row => row.away)),
+    consensus: { method: "median", books: rows.length, bookmakers: rows.map(row => row.bookmaker) }
+  };
 }
