@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { calculateClv, findClosingQuote } from "../src/audit/clv.js";
+import { calculateClv, findClosingOdds, findClosingQuote } from "../src/audit/clv.js";
 import {
   fixedStakeProfitLoss,
   gradeAsianHandicap,
@@ -206,8 +206,60 @@ function testClvValidAndNA() {
   });
   const clv = calculateClv({ signal, closing });
   assert.equal(clv.quality, "HIGH");
-  assert.ok(Math.abs(clv.oddsClv - -0.05) < 1e-12);
+  // CLV v2: beating the closing line (2.00 issued, 1.90 closed) is positive.
+  assert.ok(Math.abs(clv.oddsClv - (2 / 1.9 - 1)) < 1e-12);
+  assert.ok(clv.oddsClv > 0);
+  assert.equal(clv.clvVersion, 2);
   assert.equal(calculateClv({ signal, closing: null }).quality, "N/A");
+}
+
+function quote(book, side, key, odds, observedAt, source = "odds.primary") {
+  return { fixtureId: "fixture-1", market: "h2h", selection: side, selectionKey: key, line: "1X2",
+    bookmaker: book, odds, observedAt, source };
+}
+
+function testClvV2MedianClosingAndProbabilityClv() {
+  const store = tempStore();
+  const signal = issue(store); // home @ 2.10, kickoff 12:00
+  const marketQuotes = [
+    quote("BookA", "П1", "home", 1.95, "2026-01-10T11:50:00Z"),
+    quote("BookB", "П1", "home", 2.00, "2026-01-10T11:52:00Z"),
+    quote("BookC", "П1", "home", 1.90, "2026-01-10T11:55:00Z"),
+    quote("BookC", "П1", "home", 3.50, "2026-01-10T10:00:00Z"), // outside window
+    quote("BookA", "П1", "home", 9.99, "2026-01-10T12:05:00Z"), // after kickoff
+    quote("BookA", "X", "draw", 3.4, "2026-01-10T11:50:00Z"),
+    quote("BookB", "X", "draw", 3.5, "2026-01-10T11:52:00Z"),
+    quote("BookC", "X", "draw", 3.6, "2026-01-10T11:55:00Z"),
+    quote("BookA", "П2", "away", 4.0, "2026-01-10T11:50:00Z"),
+    quote("BookB", "П2", "away", 4.2, "2026-01-10T11:52:00Z"),
+    quote("BookC", "П2", "away", 4.4, "2026-01-10T11:55:00Z")
+  ];
+
+  const closing = findClosingQuote({ signal, marketQuotes });
+  assert.equal(closing.odds, 1.95);
+  assert.equal(closing.consensus.books, 3);
+  assert.equal(closing.source, "odds.primary");
+  assert.deepEqual(findClosingOdds({ signal, marketQuotes }), { home: 1.95, draw: 3.5, away: 4.2 });
+  assert.equal(findClosingOdds({ signal, marketQuotes: marketQuotes.filter(q => q.selectionKey !== "away") }), null);
+
+  const settled = store.settleOfficialSignal({
+    signalId: signal.signalId,
+    result: { homeGoals: 1, awayGoals: 0, result: "H", resultFetchedAt: "2026-01-10T14:00:00Z" },
+    marketQuotes
+  });
+  assert.equal(settled.clv.clvVersion, 2);
+  assert.ok(Math.abs(settled.clv.oddsClv - (2.1 / 1.95 - 1)) < 1e-12);
+  assert.ok(settled.clv.oddsClv > 0, "beating the closing line is positive");
+  assert.ok(settled.clv.probabilityClv > 0, "probability CLV is now computed and has the same sign");
+
+  // Worse than close -> both negative.
+  const worse = calculateClv({
+    signal: { ...signal, officialOdds: 1.8 },
+    closing,
+    allClosingOdds: { home: 1.95, draw: 3.5, away: 4.2 }
+  });
+  assert.ok(worse.oddsClv < 0);
+  assert.ok(worse.probabilityClv < 0);
 }
 
 function testShadowResultScoring() {
@@ -227,6 +279,7 @@ testFixedStakeAccounting();
 testRepeatedSettlementNoDuplicatePLAndAudits();
 testStatisticsExplainPendingAndOrphanedSettlements();
 testClvValidAndNA();
+testClvV2MedianClosingAndProbabilityClv();
 testShadowResultScoring();
 
 console.log("Stage 7 tests OK: signal lock, settlement, CLV, audit and idempotency.");

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { calculateClv, findClosingQuote } from "../audit/clv.js";
+import { calculateClv, findClosingOdds, findClosingQuote } from "../audit/clv.js";
 import { cumulativeStatistics, dailyAudit } from "../audit/statistics.js";
 import { settleSignal } from "../audit/settlement.js";
 import { scoreFinishedShadow, shadowSummary } from "../shadow/scoring.js";
@@ -405,7 +405,10 @@ export function createHistoryStore(root, { runtimeRoot = resolveRuntimeRoot(root
     const settlement = settleSignal(signal, result, 1);
     if (!settlement || settlement.status === "UNSUPPORTED") return null;
     const closing = findClosingQuote({ signal, marketQuotes, closingWindowMinutes });
-    const clv = calculateClv({ signal, closing });
+    const allClosingOdds = signal.market === "h2h"
+      ? findClosingOdds({ signal, marketQuotes, closingWindowMinutes })
+      : null;
+    const clv = calculateClv({ signal, closing, allClosingOdds });
     const row = {
       ...settlement,
       settledAt,
