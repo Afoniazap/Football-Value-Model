@@ -142,8 +142,13 @@ export async function publish(files,api){
   await api("/git/refs/heads/"+branch,{sha:commit.sha,force:false},"PATCH");
 }
 
+export function auditTarget(name="FVM-Audit"){
+  if(!["FVM-Audit","FVM-AuditN"].includes(name))throw Error("NO ACCESS");
+  return "Afoniazap/"+name;
+}
+
 async function github(route,body,method=body?"POST":"GET"){
-  const response=await fetch("https://api.github.com/repos/Afoniazap/FVM-Audit"+route,{
+  const response=await fetch("https://api.github.com/repos/"+auditTarget(process.env.FVM_AUDIT_REPO)+route,{
     method,redirect:"error",signal:AbortSignal.timeout(20000),
     headers:{Authorization:"Bearer "+process.env.FVM_AUDIT_TOKEN,"Content-Type":"application/json"},
     body:JSON.stringify(body)

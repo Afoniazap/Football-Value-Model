@@ -115,3 +115,10 @@ test("offline refresh survives restart and publishes later grading with the orig
   assert.equal(production.roi,-.5);
   assert.equal(files["latest.json"].windows[3].production.roi,-.5);
 });
+
+test("audit target defaults to FVM-Audit and only permits the verified alternative",async()=>{
+  const {auditTarget}=await import("../src/statistics/auditSync.js");
+  assert.equal(auditTarget(),"Afoniazap/FVM-Audit");
+  assert.equal(auditTarget("FVM-AuditN"),"Afoniazap/FVM-AuditN");
+  assert.throws(()=>auditTarget("other/repo"),/NO ACCESS/);
+});

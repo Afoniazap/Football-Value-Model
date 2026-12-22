@@ -2,7 +2,7 @@
 
 ## Подключение
 
-1. Создайте **Afoniazap/FVM-Audit** на GitHub с видимостью **Private**, README и веткой main. Оставьте репозиторий закрытым. Для записи используйте одно устройство с полной папкой data/statistics.
+1. Для существующего **Afoniazap/FVM-AuditN** добавьте строку `FVM_AUDIT_REPO=FVM-AuditN` в локальный .env и выберите этот репозиторий в шагах 2 и 4. По умолчанию используется **Afoniazap/FVM-Audit**. При новой установке создайте его на GitHub с видимостью **Private**, README и веткой main. Оставьте репозиторий закрытым. Для записи используйте одно устройство с полной папкой data/statistics.
 2. В GitHub Settings → Developer settings → Fine-grained tokens создайте токен только для FVM-Audit с Contents Read and write. В Termux из каталога FVM сохраните его локально в игнорируемом .env как FVM_AUDIT_TOKEN. При первой настройке в Bash можно выполнить
 
 ```bash
