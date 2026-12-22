@@ -1,3 +1,4 @@
+import { afterRefresh } from "./statistics/auditSync.js";
 import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
@@ -147,6 +148,7 @@ async function refresh(){
   if(state.loading)return;
   const timing={started:Date.now()};
   const previousResults=state.results;
+  let auditComplete=false;
   state.loading=true; state.errors=[]; state.stage="1/9 Data Integrity"; beginApiFootballRefresh();beginFootballDataRefresh();
   try{
     debugLog("DEBUG: before history");
@@ -481,6 +483,7 @@ async function refresh(){
     // full state for later investigation of anomalous Model %/Edge/EV/Fair
     // signals after data/state.json itself has been overwritten.
     saveStateSnapshot(STATE_SNAPSHOTS_DIR,state);
+    auditComplete=!state.errors.length&&state.providers.fixtures.status==="OK"&&state.results.every(row=>row.marketFreshness==="FRESH"&&row.consensusProbability);
     console.log(`API-Football: req ${state.providers.apiFootball.requests} | cache ${state.providers.apiFootball.cacheHits+state.providers.apiFootball.staleHits} | saved ${state.providers.apiFootball.avoided} | est/day ${state.providers.apiFootball.estimatedDailyRequests}`);
     const fresh=state.results.filter(x=>x.marketFreshness==="FRESH").length,stale=state.results.filter(x=>x.marketFreshness==="STALE").length;
     const modelCount=results.filter(x=>["home","draw","away"].every(key=>Number.isFinite(x.consensusProbability?.[key]))).length;
@@ -491,7 +494,7 @@ async function refresh(){
     if(e?.code==="DAILY_LIMIT")console.error("API-Football: DAILY LIMIT");
     state.errors.push(e.message);console.error(e);save();
   }
-  finally{state.loading=false;}
+  finally{state.loading=false;afterRefresh(path.dirname(MARKET_BET_HISTORY_FILE),auditComplete);}
 }
 async function dashboard(chatId,msgId){
   const body={chat_id:chatId,text:dashboardText(state),parse_mode:"HTML",reply_markup:dashboardKeyboard(state)};
