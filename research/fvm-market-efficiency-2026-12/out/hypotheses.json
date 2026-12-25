@@ -1,0 +1,236 @@
+{
+  "generatedAt": "2026-12-25T08:03:09.540Z",
+  "n": 1175,
+  "hypotheses": {
+    "H1_marketErrorByOddsRange": {
+      "<1.5": {
+        "n": 212,
+        "meanStated": 0.764,
+        "realized": 0.75,
+        "gapPP": 1.4
+      },
+      ">=10": {
+        "n": 148,
+        "meanStated": 0.069,
+        "realized": 0.068,
+        "gapPP": 0.2
+      },
+      "2-2.99": {
+        "n": 720,
+        "meanStated": 0.413,
+        "realized": 0.415,
+        "gapPP": -0.3
+      },
+      "3-4.99": {
+        "n": 1554,
+        "meanStated": 0.263,
+        "realized": 0.254,
+        "gapPP": 0.9
+      },
+      "1.5-1.99": {
+        "n": 376,
+        "meanStated": 0.575,
+        "realized": 0.601,
+        "gapPP": -2.6
+      },
+      "5-9.99": {
+        "n": 515,
+        "meanStated": 0.157,
+        "realized": 0.169,
+        "gapPP": -1.2
+      }
+    },
+    "H2_favouriteLongshotBias": {
+      "0-0.1": {
+        "n": 148,
+        "meanStated": 0.069,
+        "realized": 0.068,
+        "gapPP": 0.2
+      },
+      "0.1-0.2": {
+        "n": 515,
+        "meanStated": 0.157,
+        "realized": 0.169,
+        "gapPP": -1.2
+      },
+      "0.2-0.3": {
+        "n": 1322,
+        "meanStated": 0.254,
+        "realized": 0.243,
+        "gapPP": 1.1
+      },
+      "0.3-0.4": {
+        "n": 546,
+        "meanStated": 0.345,
+        "realized": 0.342,
+        "gapPP": 0.2
+      },
+      "0.4-0.6": {
+        "n": 661,
+        "meanStated": 0.486,
+        "realized": 0.501,
+        "gapPP": -1.4
+      },
+      "0.6-0.8": {
+        "n": 267,
+        "meanStated": 0.684,
+        "realized": 0.685,
+        "gapPP": -0.1
+      },
+      "0.8-1.01": {
+        "n": 66,
+        "meanStated": 0.847,
+        "realized": 0.848,
+        "gapPP": -0.1
+      }
+    },
+    "H3_crossBookmakerDivergence": {
+      "status": "INSUFFICIENT_DATA",
+      "note": "В dual-shadow.jsonl только 2 из 1230 fixtures имеют котировки из >1 разного источника за всю историю наблюдений; predictions.jsonl хранит ОДНУ выбранную цену (oddsProvider) и агрегированный bookmakerCount, но не разбивку по каждому букмекеру. Прямую проверку дивергенции между букмекерами на текущих данных провести нельзя."
+    },
+    "H4_priceUpdateLag": {
+      "FRESH": {
+        "n": 1346,
+        "meanStatedMarketProbability": 0.328,
+        "realized": 0.32,
+        "gapPP": 0.8
+      },
+      "STALE": {
+        "n": 116,
+        "meanStatedMarketProbability": 0.337,
+        "realized": 0.319,
+        "gapPP": 1.8
+      }
+    },
+    "H5_oddsMovement": {
+      "n": 290,
+      "note": "Доля fixtures с >=2 точками наблюдения: 290 из 1175",
+      "byBand": {
+        "shortened_>3pp": {
+          "n": 8,
+          "topPickHitRate": 0.5
+        },
+        "stable_±1pp": {
+          "n": 190,
+          "topPickHitRate": 0.495
+        },
+        "shortened_1-3pp": {
+          "n": 47,
+          "topPickHitRate": 0.511
+        },
+        "drifted_1-3pp": {
+          "n": 38,
+          "topPickHitRate": 0.474
+        },
+        "drifted_>3pp": {
+          "n": 7,
+          "topPickHitRate": 0.714
+        }
+      }
+    },
+    "H6_leagueSpecificEffects": [
+      {
+        "competitionCode": "PPL",
+        "n": 77,
+        "productionMinusMarketBrier": 0.0979,
+        "pValue": 0.0002,
+        "significantAfterBH": true
+      },
+      {
+        "competitionCode": "BSA",
+        "n": 89,
+        "productionMinusMarketBrier": 0.0544,
+        "pValue": 0.002,
+        "significantAfterBH": true
+      },
+      {
+        "competitionCode": "ELC",
+        "n": 166,
+        "productionMinusMarketBrier": 0.0308,
+        "pValue": 0.1041,
+        "significantAfterBH": false
+      },
+      {
+        "competitionCode": "PD",
+        "n": 110,
+        "productionMinusMarketBrier": 0.0905,
+        "pValue": 0.0001,
+        "significantAfterBH": true
+      },
+      {
+        "competitionCode": "DED",
+        "n": 92,
+        "productionMinusMarketBrier": -0.0044,
+        "pValue": 0.8578,
+        "significantAfterBH": false
+      },
+      {
+        "competitionCode": "PL",
+        "n": 113,
+        "productionMinusMarketBrier": 0.0101,
+        "pValue": 0.6931,
+        "significantAfterBH": false
+      },
+      {
+        "competitionCode": "FL1",
+        "n": 73,
+        "productionMinusMarketBrier": 0.0458,
+        "pValue": 0.0379,
+        "significantAfterBH": false
+      },
+      {
+        "competitionCode": "SA",
+        "n": 100,
+        "productionMinusMarketBrier": 0.0063,
+        "pValue": 0.7509,
+        "significantAfterBH": false
+      },
+      {
+        "competitionCode": "BL1",
+        "n": 87,
+        "productionMinusMarketBrier": 0.0294,
+        "pValue": 0.2763,
+        "significantAfterBH": false
+      },
+      {
+        "competitionCode": "CL",
+        "n": 86,
+        "productionMinusMarketBrier": 0.1758,
+        "pValue": 0,
+        "significantAfterBH": true
+      },
+      {
+        "competitionCode": "MLS",
+        "n": 92,
+        "productionMinusMarketBrier": 0.0709,
+        "pValue": 0.0048,
+        "significantAfterBH": true
+      },
+      {
+        "competitionCode": "EL",
+        "n": 53,
+        "productionMinusMarketBrier": 0.0792,
+        "pValue": 0.1776,
+        "significantAfterBH": false
+      },
+      {
+        "competitionCode": "BSB",
+        "n": 25,
+        "productionMinusMarketBrier": 0.1347,
+        "pValue": 0.0736,
+        "significantAfterBH": false
+      }
+    ],
+    "H7_residualInfoVsMarket": {
+      "note": "Прямое продолжение Этапа 4-5 предыдущего аудита (walk-forward: оптимальный вес модели=0 во всех фолдах). Здесь -- проверка по каждой лиге отдельно с поправкой на множественное тестирование (BH, см. H6): значимых по лигам, где Production лучше рынка, не найдено (все значимые расхождения -- в пользу рынка, не модели).",
+      "significantLeaguesWhereProductionBetter": [],
+      "significantLeaguesWhereMarketBetter": [
+        "PPL",
+        "BSA",
+        "PD",
+        "CL",
+        "MLS"
+      ]
+    }
+  }
+}

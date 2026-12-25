@@ -1,0 +1,324 @@
+{
+  "generatedAt": "2026-12-25T08:03:55.176Z",
+  "oddsAvailability": {
+    "totalShadowResults": 1175,
+    "missingV2hProbability": 0,
+    "missingClosingOdds": 0,
+    "usableBets": 1175,
+    "oddsSourceDistribution": {
+      "API_FOOTBALL": 518,
+      "THE_ODDS_API": 657
+    }
+  },
+  "overall": {
+    "n": 1175,
+    "netProfitUnits": 44.96,
+    "roi": 0.0383,
+    "roiCI95": {
+      "ci": {
+        "lower": -0.030680851063829805,
+        "upper": 0.1074723404255319
+      },
+      "pointEstimate": 0.03826382978723399,
+      "n": 1175,
+      "blockSize": 15,
+      "iterations": 2000,
+      "confidence": 0.95,
+      "excludesZero": false
+    },
+    "drawdownAndStreak": {
+      "maxDrawdownUnits": 43.91000000000001,
+      "maxLosingStreak": 10,
+      "finalEquity": 44.959999999999944
+    }
+  },
+  "rollingWindowROI": [
+    {
+      "startIdx": 0,
+      "endIdx": 100,
+      "startDate": "2026-08-31T19:15:00+00:00",
+      "endDate": "2026-09-13T14:45:00+00:00",
+      "roi": -0.0868
+    },
+    {
+      "startIdx": 50,
+      "endIdx": 150,
+      "startDate": "2026-09-06T16:30:00+00:00",
+      "endDate": "2026-09-20T14:45:00+00:00",
+      "roi": -0.0818
+    },
+    {
+      "startIdx": 100,
+      "endIdx": 200,
+      "startDate": "2026-09-13T15:30:00+00:00",
+      "endDate": "2026-10-11T14:30:00+00:00",
+      "roi": 0.1194
+    },
+    {
+      "startIdx": 150,
+      "endIdx": 250,
+      "startDate": "2026-09-20T15:30:00+00:00",
+      "endDate": "2026-10-15T02:30:00+00:00",
+      "roi": 0.1876
+    },
+    {
+      "startIdx": 200,
+      "endIdx": 300,
+      "startDate": "2026-10-11T14:45:00+00:00",
+      "endDate": "2026-10-18T02:30:00+00:00",
+      "roi": 0.0623
+    },
+    {
+      "startIdx": 250,
+      "endIdx": 350,
+      "startDate": "2026-10-15T16:45:00+00:00",
+      "endDate": "2026-10-23T18:45:00+00:00",
+      "roi": -0.1346
+    },
+    {
+      "startIdx": 300,
+      "endIdx": 400,
+      "startDate": "2026-10-18T02:30:00+00:00",
+      "endDate": "2026-10-24T22:30:00+00:00",
+      "roi": -0.0288
+    },
+    {
+      "startIdx": 350,
+      "endIdx": 450,
+      "startDate": "2026-10-23T19:00:00+00:00",
+      "endDate": "2026-10-28T23:30:00+00:00",
+      "roi": 0.0283
+    },
+    {
+      "startIdx": 400,
+      "endIdx": 500,
+      "startDate": "2026-10-24T23:30:00+00:00",
+      "endDate": "2026-10-31T15:00:00+00:00",
+      "roi": -0.0545
+    },
+    {
+      "startIdx": 450,
+      "endIdx": 550,
+      "startDate": "2026-10-28T23:30:00+00:00",
+      "endDate": "2026-11-03T17:45:00+00:00",
+      "roi": 0.0157
+    },
+    {
+      "startIdx": 500,
+      "endIdx": 600,
+      "startDate": "2026-10-31T15:00:00+00:00",
+      "endDate": "2026-11-05T20:00:00+00:00",
+      "roi": 0.1515
+    },
+    {
+      "startIdx": 550,
+      "endIdx": 650,
+      "startDate": "2026-11-03T17:45:00+00:00",
+      "endDate": "2026-11-07T19:45:00+00:00",
+      "roi": 0.2339
+    },
+    {
+      "startIdx": 600,
+      "endIdx": 700,
+      "startDate": "2026-11-05T20:00:00+00:00",
+      "endDate": "2026-11-08T19:00:00+00:00",
+      "roi": 0.2795
+    },
+    {
+      "startIdx": 650,
+      "endIdx": 750,
+      "startDate": "2026-11-07T20:00:00+00:00",
+      "endDate": "2026-11-21T17:45:00+00:00",
+      "roi": 0.2772
+    },
+    {
+      "startIdx": 700,
+      "endIdx": 800,
+      "startDate": "2026-11-08T19:00:00+00:00",
+      "endDate": "2026-11-25T19:45:00+00:00",
+      "roi": 0.1843
+    },
+    {
+      "startIdx": 750,
+      "endIdx": 850,
+      "startDate": "2026-11-21T19:30:00+00:00",
+      "endDate": "2026-11-28T14:30:00+00:00",
+      "roi": 0.065
+    },
+    {
+      "startIdx": 800,
+      "endIdx": 900,
+      "startDate": "2026-11-25T19:45:00+00:00",
+      "endDate": "2026-11-29T14:05:00+00:00",
+      "roi": 0.0389
+    },
+    {
+      "startIdx": 850,
+      "endIdx": 950,
+      "startDate": "2026-11-28T14:30:00+00:00",
+      "endDate": "2026-12-04T20:00:00+00:00",
+      "roi": 0.0594
+    },
+    {
+      "startIdx": 900,
+      "endIdx": 1000,
+      "startDate": "2026-11-29T14:30:00+00:00",
+      "endDate": "2026-12-06T14:30:00+00:00",
+      "roi": -0.122
+    },
+    {
+      "startIdx": 950,
+      "endIdx": 1050,
+      "startDate": "2026-12-04T20:15:00+00:00",
+      "endDate": "2026-12-10T20:00:00+00:00",
+      "roi": -0.2324
+    },
+    {
+      "startIdx": 1000,
+      "endIdx": 1100,
+      "startDate": "2026-12-06T15:15:00+00:00",
+      "endDate": "2026-12-13T11:15:00+00:00",
+      "roi": -0.2547
+    },
+    {
+      "startIdx": 1050,
+      "endIdx": 1150,
+      "startDate": "2026-12-10T20:00:00+00:00",
+      "endDate": "2026-12-20T13:30:00+00:00",
+      "roi": -0.0553
+    }
+  ],
+  "rollingWindowSummary": {
+    "windowsPositive": 13,
+    "windowsNegative": 9,
+    "totalWindows": 22,
+    "roiRange": {
+      "min": -0.2547,
+      "max": 0.2795
+    }
+  },
+  "chronologicalFolds": [
+    {
+      "fold": 1,
+      "n": 235,
+      "roi": 0.0477,
+      "netProfit": 11.22
+    },
+    {
+      "fold": 2,
+      "n": 235,
+      "roi": -0.0639,
+      "netProfit": -15.01
+    },
+    {
+      "fold": 3,
+      "n": 235,
+      "roi": 0.2106,
+      "netProfit": 49.48
+    },
+    {
+      "fold": 4,
+      "n": 235,
+      "roi": 0.0949,
+      "netProfit": 22.29
+    },
+    {
+      "fold": 5,
+      "n": 235,
+      "roi": -0.098,
+      "netProfit": -23.02
+    }
+  ],
+  "sensitivityToTopWins": [
+    {
+      "excludedTopWins": 1,
+      "excludedProfitSum": 9.25,
+      "remainingN": 1174,
+      "remainingNetProfit": 35.71,
+      "remainingRoi": 0.0304
+    },
+    {
+      "excludedTopWins": 3,
+      "excludedProfitSum": 22.85,
+      "remainingN": 1172,
+      "remainingNetProfit": 22.11,
+      "remainingRoi": 0.0189
+    },
+    {
+      "excludedTopWins": 5,
+      "excludedProfitSum": 31.15,
+      "remainingN": 1170,
+      "remainingNetProfit": 13.81,
+      "remainingRoi": 0.0118
+    },
+    {
+      "excludedTopWins": 10,
+      "excludedProfitSum": 47.8,
+      "remainingN": 1165,
+      "remainingNetProfit": -2.84,
+      "remainingRoi": -0.0024
+    }
+  ],
+  "topWinsDetail": [
+    {
+      "snapshotKey": "2026-11-05T17:45|milan|ferencvarosi tc|dual-shadow-v1",
+      "pick": "away",
+      "odds": 10.25,
+      "profit": 9.25
+    },
+    {
+      "snapshotKey": "2026-11-05T20:00|sunderland|dinamo zagreb|dual-shadow-v1",
+      "pick": "away",
+      "odds": 8,
+      "profit": 7
+    },
+    {
+      "snapshotKey": "2026-09-05T19:00|villarreal|deportivo la coruna|dual-shadow-v1",
+      "pick": "away",
+      "odds": 7.6,
+      "profit": 6.6
+    },
+    {
+      "snapshotKey": "2026-10-20T19:00|porto|psv eindhoven|dual-shadow-v1",
+      "pick": "away",
+      "odds": 5.5,
+      "profit": 4.5
+    },
+    {
+      "snapshotKey": "2026-11-08T11:15|heerenveen|feyenoord|dual-shadow-v1",
+      "pick": "home",
+      "odds": 4.8,
+      "profit": 3.8
+    },
+    {
+      "snapshotKey": "2026-12-14T20:00|hull city|tottenham|dual-shadow-v1",
+      "pick": "home",
+      "odds": 4.6,
+      "profit": 3.6
+    },
+    {
+      "snapshotKey": "2026-10-02T23:00|sao paulo|santos|dual-shadow-v1",
+      "pick": "away",
+      "odds": 4.3,
+      "profit": 3.3
+    },
+    {
+      "snapshotKey": "2026-11-24T19:45|portsmouth|west ham|dual-shadow-v1",
+      "pick": "home",
+      "odds": 4.3,
+      "profit": 3.3
+    },
+    {
+      "snapshotKey": "2026-11-29T14:05|crystal palace|hull city|dual-shadow-v1",
+      "pick": "away",
+      "odds": 4.25,
+      "profit": 3.25
+    },
+    {
+      "snapshotKey": "2026-09-06T19:00|internacional|santos|dual-shadow-v1",
+      "pick": "away",
+      "odds": 4.2,
+      "profit": 3.2
+    }
+  ]
+}
