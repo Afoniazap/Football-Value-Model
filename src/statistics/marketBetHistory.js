@@ -121,13 +121,19 @@ export function updateMarketBetMarketSnapshots(filePath,results,now=new Date().t
 function buildMarketBetClv(prediction,snapshotSeries){
   const pre=(snapshotSeries||[]).filter(row=>new Date(row.observedAt)<new Date(prediction.kickoff)).sort((a,b)=>new Date(a.observedAt)-new Date(b.observedAt));
   const base={market:prediction.market,selection:prediction.selection,line:prediction.line,
-    entry:{odds:finite(prediction.odds)?Number(prediction.odds):null,noVig:finite(prediction.fairMarketProbability)?Number(prediction.fairMarketProbability):null,observedAt:prediction.createdAt,source:"PREDICTION_TIME"},
-    closing:null,priceClvPercent:null,noVigClv:null,reason:null};
+    entry:{odds:finite(prediction.odds)?Number(prediction.odds):null,noVig:finite(prediction.fairMarketProbability)?Number(prediction.fairMarketProbability):null,bookmaker:prediction.bookmaker||null,observedAt:prediction.createdAt,source:"PREDICTION_TIME"},
+    closing:null,crossBookmaker:null,priceClvPercent:null,noVigClv:null,reason:null};
   if(!pre.length){base.reason="NO_PREMATCH_SNAPSHOT_AVAILABLE";return base;}
   const closingObs=pre.at(-1);
+  // Same 90min threshold as shadow/dualShadow.js's buildClvBenchmark -- see
+  // that file for the refresh-cadence rationale.
   const minutesToKickoff=(new Date(prediction.kickoff)-new Date(closingObs.observedAt))/60000;
   base.closing={odds:closingObs.odds,noVig:closingObs.noVigProbability,observedAt:closingObs.observedAt,bookmaker:closingObs.bookmaker,
     lineType:minutesToKickoff<=90?"CLOSING_LINE":"LAST_OBSERVED_PREMATCH_PROXY"};
+  // Same best-cross-book-price convention as shadow/dualShadow.js -- flag,
+  // rather than silently mix, when entry and closing came from different
+  // bookmakers.
+  if(base.entry.bookmaker&&base.closing.bookmaker)base.crossBookmaker=base.entry.bookmaker!==base.closing.bookmaker;
   if(finite(base.entry.odds)&&finite(closingObs.odds)&&Number(closingObs.odds)>0){
     base.priceClvPercent=Number(((base.entry.odds/Number(closingObs.odds)-1)*100).toFixed(2));
   }
@@ -147,6 +153,7 @@ function summarizeClv(graded){
     averagePriceClvPercent:average(priceValues),averageNoVigClv:average(noVigValues),
     beatClosingPricePercent:priceValues.length?priceValues.filter(v=>v>0).length/priceValues.length:null,
     lineType:lineTypeCounts,
+    crossBookmakerCount:withClv.filter(row=>row.clvBenchmark.crossBookmaker===true).length,
     unavailableReasons:Object.fromEntries([...new Set(graded.map(row=>row.clvBenchmark?.reason).filter(Boolean))].map(reason=>[reason,graded.filter(row=>row.clvBenchmark?.reason===reason).length]))};
 }
 function summarize(predictions,resultByKey){

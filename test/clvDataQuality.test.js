@@ -184,3 +184,48 @@ test("dual shadow CLV: no leakage -- benchmark series never includes an observat
     assert.ok(new Date(b.observedAt)<new Date(fixture.utcDate));
   }
 });
+
+// --- bookmaker comparability: entry vs closing from different books --------
+
+test("marketBetHistory CLV: a closing price from a different bookmaker than the entry is flagged, not silently mixed",()=>{
+  const target=file("clv-crossbook-mb");
+  updateMarketBetHistory(target,[bet()],[],"2026-09-05T12:00:00Z");
+  updateMarketBetMarketSnapshots(target,[bet()],"2026-09-05T12:00:00Z");
+  const otherBook=bet({markets:[{market:"1X2",label:"П1",odds:1.8,bookmaker:"OtherBook",benchmarkMarketOdds:{home:1.8,draw:3.3,away:4.6}}]});
+  updateMarketBetMarketSnapshots(target,[otherBook],"2026-09-10T17:00:00Z");
+  updateMarketBetHistory(target,[],result(2,1),"2026-09-10T21:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  const clv=events.find(e=>e.type==="MARKET_BET_RESULT").clvBenchmark;
+  assert.equal(clv.entry.bookmaker,"Book");
+  assert.equal(clv.closing.bookmaker,"OtherBook");
+  assert.equal(clv.crossBookmaker,true);
+});
+
+test("marketBetHistory CLV: same bookmaker at entry and closing is not flagged as cross-bookmaker",()=>{
+  const target=file("clv-samebook-mb");
+  updateMarketBetHistory(target,[bet()],[],"2026-09-05T12:00:00Z");
+  updateMarketBetMarketSnapshots(target,[bet()],"2026-09-05T12:00:00Z");
+  const moved=bet({markets:[{market:"1X2",label:"П1",odds:1.8,bookmaker:"Book",benchmarkMarketOdds:{home:1.8,draw:3.3,away:4.6}}]});
+  updateMarketBetMarketSnapshots(target,[moved],"2026-09-10T17:00:00Z");
+  const stats=updateMarketBetHistory(target,[],result(2,1),"2026-09-10T21:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  const clv=events.find(e=>e.type==="MARKET_BET_RESULT").clvBenchmark;
+  assert.equal(clv.crossBookmaker,false);
+  assert.equal(stats.categories.VALUE.clv.crossBookmakerCount,0);
+});
+
+test("dual shadow CLV: a closing price from a different bookmaker than the entry is flagged",()=>{
+  const target=file("shadow-clv-crossbook");
+  let production=analyseFixture(fixture,shadowContext(),shadowOdds(2.1,3.2,4.2),config);
+  let row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability)};
+  updateDualShadowHistory(target,[row],[],"2026-09-05T12:00:00Z");
+  production=analyseFixture(fixture,shadowContext(),{agreement:70,bookmakers:[{name:"OtherBook",h2h:{home:1.8,draw:3.3,away:4.6}}],best:{h2h:{home:{odds:1.8,bookmaker:"OtherBook"},draw:{odds:3.3,bookmaker:"OtherBook"},away:{odds:4.6,bookmaker:"OtherBook"}},totals:{},spreads:{}}},config);
+  row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability)};
+  updateDualShadowHistory(target,[row],[],"2026-09-10T17:00:00Z");
+  updateDualShadowHistory(target,[],shadowHistory({home:2,away:1}),"2026-09-10T21:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  const clv=events.find(e=>e.type==="SHADOW_RESULT").clvBenchmark;
+  assert.equal(clv.entry.bookmaker,"Book");
+  assert.equal(clv.closing.bookmaker,"OtherBook");
+  assert.equal(clv.crossBookmaker,true);
+});

@@ -21,13 +21,23 @@ function metrics(p,result){const probability=Math.max(1e-12,p[result]);return {b
 function gap(a,b){return valid(a)&&valid(b)?Math.max(...KEYS.map(key=>Math.abs(a[key]-b[key]))):null;}
 function h2hBenchmark(row,observedAt){
   if(row.marketFreshness&&row.marketFreshness!=="FRESH")return null;
-  const prices={};for(const item of row.markets||[]){if(item.market!=="1X2"||!Number.isFinite(item.odds))continue;if(item.label==="X")prices.draw=item.odds;else if(String(item.label).includes("1"))prices.home=item.odds;else if(String(item.label).includes("2"))prices.away=item.odds;}
+  const prices={},bookmakers={};
+  for(const item of row.markets||[]){
+    if(item.market!=="1X2"||!Number.isFinite(item.odds))continue;
+    const side=item.label==="X"?"draw":String(item.label).includes("1")?"home":String(item.label).includes("2")?"away":null;
+    if(!side)continue;
+    prices[side]=item.odds;bookmakers[side]=item.bookmaker||null;
+  }
   if(!KEYS.every(key=>Number.isFinite(prices[key])))return null;
   const raw=Object.fromEntries(KEYS.map(key=>[key,1/prices[key]])),sum=KEYS.reduce((n,key)=>n+raw[key],0);
   // marketAgreement/bookmakerCount/fetchedAt are already computed upstream
   // (extractMarkets/computeBenchmark in connectors/odds.js, surfaced on the
   // analysis row) -- captured here verbatim, no new computation or request.
+  // bookmakers is per-side: the best home/draw/away price can each come from
+  // a different book even within the same scan, so there is no single "the"
+  // bookmaker for a 1X2 row -- CLV reads the one for its own selected side.
   return {odds:prices,noVig:Object.fromEntries(KEYS.map(key=>[key,raw[key]/sum])),observedAt,source:row.marketSource||null,benchmarkOnly:true,
+    bookmakers,
     marketAgreement:Number.isFinite(row.marketAgreement)?row.marketAgreement:null,
     bookmakerCount:Number.isFinite(row.marketDiagnostic?.normalizedBookmakers)?row.marketDiagnostic.normalizedBookmakers:null,
     quoteFetchedAt:row.marketFetchedAt||null,
@@ -60,15 +70,26 @@ function buildClvBenchmark(prediction,benchmarkSeries,kickoff,actualResult){
   const side=sideFromLabel(prediction.marketBenchmark?.selection)||(valid(prediction.models?.production?.probability)?top(prediction.models.production.probability):null);
   const market=prediction.marketBenchmark?.market||null;
   const base={market,selection:side,line:null,outcome:actualResult,
-    entry:{odds:Number.isFinite(prediction.marketBenchmark?.odds)?prediction.marketBenchmark.odds:null,observedAt:prediction.createdAt,source:"PREDICTION_TIME"},
-    closing:null,priceClvPercent:null,noVigClv:null,reason:null};
+    entry:{odds:Number.isFinite(prediction.marketBenchmark?.odds)?prediction.marketBenchmark.odds:null,bookmaker:prediction.marketBenchmark?.bookmaker||null,observedAt:prediction.createdAt,source:"PREDICTION_TIME"},
+    closing:null,crossBookmaker:null,priceClvPercent:null,noVigClv:null,reason:null};
   if(!side||market!=="1X2"){base.reason="NON_1X2_OR_UNKNOWN_SELECTION_NOT_SUPPORTED";return base;}
   if(!pre.length){base.reason="NO_PREMATCH_BENCHMARK_AVAILABLE";return base;}
   const closingObs=pre.at(-1),entryObs=pre[0];
+  // 90min is 3x app.js's default 30min refresh cadence (REFRESH_MINUTES) --
+  // generous enough to tolerate a missed cycle or two, tight enough to still
+  // catch a feed that genuinely went stale hours before kickoff.
   const minutesToKickoff=(new Date(kickoff)-new Date(closingObs.observedAt))/60000;
   base.closing={odds:closingObs.closingCandidate.odds?.[side]??null,noVig:closingObs.closingCandidate.noVig?.[side]??null,
+    bookmaker:closingObs.closingCandidate.bookmakers?.[side]??null,
     observedAt:closingObs.observedAt,source:closingObs.closingCandidate.source||null,
     lineType:minutesToKickoff<=90?"CLOSING_LINE":"LAST_OBSERVED_PREMATCH_PROXY"};
+  // Entry is the best cross-book price at prediction time (price-shopping,
+  // the standard "best available" CLV convention); closing is the best
+  // cross-book price just before kickoff. When both bookmaker identities are
+  // known and differ, flag it rather than silently treat it as a same-book
+  // price move -- real data today is almost always single-source, but this
+  // must not go unnoticed if/when multi-bookmaker coverage grows.
+  if(base.entry.bookmaker&&base.closing.bookmaker)base.crossBookmaker=base.entry.bookmaker!==base.closing.bookmaker;
   if(Number.isFinite(base.entry.odds)&&Number.isFinite(base.closing.odds)&&base.closing.odds>0){
     base.priceClvPercent=Number(((base.entry.odds/base.closing.odds-1)*100).toFixed(2));
   }
@@ -109,7 +130,8 @@ function summarizeClv(results){
   return {coverage:withClv.length,sample:results.length,
     averagePriceClvPercent:average(priceValues),averageNoVigClv:average(noVigValues),
     beatClosingPricePercent:priceValues.length?priceValues.filter(v=>v>0).length/priceValues.length:null,
-    lineType};
+    lineType,
+    crossBookmakerCount:withClv.filter(row=>row.clvBenchmark.crossBookmaker===true).length};
 }
 function summarySet(predictions,results){return {sample:results.length,production:summarizeModel(predictions,results,"production"),challenger:summarizeModel(predictions,results,"challenger"),v2h:summarizeModel(predictions,results,"v2h"),clv:summarizeClv(results)};}
 function grouped(predictions,results,group){
@@ -134,7 +156,7 @@ export function updateDualShadowHistory(file,fixtures,history,now=new Date().toI
   for(const row of fixtures||[]){
     if(!row.shadow||new Date(row.utcDate)<=new Date(now))continue;
     const key=snapshotKey(row);if(known.has(key))continue;
-    additions.push({schemaVersion:1,type:"SHADOW_PREDICTION",snapshotKey:key,createdAt:now,kickoff:row.utcDate,fixtureId:String(row.id),home:row.home,away:row.away,competition:row.competition,competitionCode:row.competitionCode||null,productionCategory:row.category,models:row.shadow,disagreement:row.shadow.disagreement,marketBenchmark:row.best?{odds:row.best.odds,market:row.best.market,selection:row.best.label,benchmarkOnly:true}:null});known.add(key);
+    additions.push({schemaVersion:1,type:"SHADOW_PREDICTION",snapshotKey:key,createdAt:now,kickoff:row.utcDate,fixtureId:String(row.id),home:row.home,away:row.away,competition:row.competition,competitionCode:row.competitionCode||null,productionCategory:row.category,models:row.shadow,disagreement:row.shadow.disagreement,marketBenchmark:row.best?{odds:row.best.odds,market:row.best.market,selection:row.best.label,bookmaker:row.best.bookmaker||null,benchmarkOnly:true}:null});known.add(key);
   }
   for(const row of fixtures||[]){
     if(!row.shadow||new Date(row.utcDate)<=new Date(now))continue;const key=snapshotKey(row),market=h2hBenchmark(row,now);if(!market)continue;
