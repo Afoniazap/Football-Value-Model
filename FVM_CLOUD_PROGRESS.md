@@ -1,5 +1,27 @@
 # FVM Cloud Progress
 
+## Run 2026-12-25
+Baseline: PR #1 merged into main (478dcfe); `npm test` green before changes.
+
+### Audited (no defect found)
+- Challenger Poisson (`src/model/challenger/*`): score matrix renormalised over 0..8, 1X2 sums to 1, lambda clamps, shrinkage, Elo/form use only `context.matches`.
+- Temporal safety of the historical context: `createPreMatchContext` keeps only matches strictly before kickoff and asserts it; live context uses `status=FINISHED` only.
+- Risk score / decisionConfidenceV2 are diagnostics only: category comes from `classify` + shadow gate, not from Risk.
+
+### Fixed (confirmed)
+- **MARKET_DISAGREEMENT Risk flag compared the wrong prices** (`src/risk/riskScore.js`). The old `marketSpread` = max − min over *all* h2h prices of all books, i.e. favourite vs underdog, so the flag ("Bookmaker prices differ materially") fired on almost every fixture with ≥2 books (e.g. 1.90/3.40/4.20 vs 1.92/3.45/4.10 → 2.30 > 1.5 → −6 Risk). Now: per outcome (by name, not position) spread across books; same 1.5 threshold. Same input after fix: 0.10 → no flag. Real disagreement (4.20 vs 6.00 on away) still flags.
+- **Malformed decimal odds accepted** (`bestH2H`, market cache). Prices ≤ 1, negative (American), strings or non-finite could become the "best" row and feed edge/EV. Now rows with any invalid price are skipped and invalid quotes are not written to the odds history. Valid numeric odds behave exactly as before.
+- Test: `tests/stage19.test.js` (in `npm test`). No model math, thresholds or decision logic changed.
+
+### Open / not yet addressed
+- `npm run doctor` cannot run in the cloud checkout (no `.env`, ALLOWED_CHAT_IDS required) — verify locally.
+- Challenger `leagueGoalRates`: if the context's league home or away goals total is 0 (tiny samples), attack/defence become 0/0 = NaN and lambdas NaN; clamp does not catch NaN. Shadow gate then reports N/A (fail-safe), but a fallback to default league rates would be cleaner. Touches the shadow model → needs owner OK.
+- Still from previous run: legacy `src/bot.js` duplicate matcher; `bestH2H` max-sum row selection (owner decision); calibration/ROI on history and Mirassol–Vitória stored signals (no runtime `data/` in cloud).
+
+### Next
+1. Audit `src/quality/dataQuality.js` and the confidence formula inputs for double counting / unreachable values.
+2. Audit `src/audit/settlement.js` grading edge cases (postponed/abandoned, AET vs FT) — report only, settlement rules are protected.
+
 ## Run 2026-10-08
 Baseline: `npm test` green (stages parity..17) before changes.
 

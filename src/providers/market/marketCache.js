@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { resolveRuntimeRoot } from "../../storage/runtime.js";
+import { isValidDecimalOdds } from "../../market/oddsMatching.js";
 const SELECTIONS = [
   { key: "home", side: "П1" },
   { key: "draw", side: "X" },
@@ -66,7 +67,7 @@ export function createMarketCache(root, { runtimeRoot = resolveRuntimeRoot(root)
       for (const selection of SELECTIONS) {
         const name = selection.key === "home" ? oddsEvent.home_team : selection.key === "away" ? oddsEvent.away_team : "Draw";
         const odds = values[name];
-        if (!odds) continue;
+        if (!isValidDecimalOdds(odds)) continue;
         const row = {
           fixtureId: fixture.id,
           kickoff: fixture.utcDate,

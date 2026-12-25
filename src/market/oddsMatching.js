@@ -154,6 +154,10 @@ export function findOddsEvent(fixture, events) {
   return matchOddsEvent(fixture, events).event;
 }
 
+export function isValidDecimalOdds(price) {
+  return typeof price === "number" && Number.isFinite(price) && price > 1;
+}
+
 export function bestH2H(event) {
   if (!event) return null;
   let best = null;
@@ -174,7 +178,8 @@ export function bestH2H(event) {
       away: values[event.away_team]
     };
 
-    if (!row.home || !row.draw || !row.away) continue;
+    // Decimal odds must be finite numbers > 1; anything else is a malformed quote.
+    if (![row.home, row.draw, row.away].every(isValidDecimalOdds)) continue;
     const score = row.home + row.draw + row.away;
     const bestScore = best ? best.home + best.draw + best.away : 0;
     // TODO: bestH2H later -> market consensus.

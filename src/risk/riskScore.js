@@ -6,22 +6,33 @@ function lineupsConfirmed(apiFootballResult) {
   return Array.isArray(lineups) && lineups.length >= 2;
 }
 
-function bookmakerOdds(event) {
-  const values = [];
-  for (const book of event?.bookmakers || []) {
-    const market = book.markets?.find(m => m.key === "h2h");
-    if (!market) continue;
-    const prices = market.outcomes?.map(outcome => outcome.price).filter(Boolean) || [];
-    if (prices.length >= 3) values.push(prices);
-  }
-  return values;
+function isValidPrice(price) {
+  return typeof price === "number" && Number.isFinite(price) && price > 1;
 }
 
-function marketSpread(event) {
-  const rows = bookmakerOdds(event);
-  if (rows.length < 2) return 0;
-  const flat = rows.flat();
-  return Math.max(...flat) - Math.min(...flat);
+// Cross-bookmaker disagreement: for each outcome (by name) the spread between
+// the highest and lowest price quoted by different bookmakers. Prices of
+// different outcomes (favourite vs underdog) must never be compared.
+export function marketSpread(event) {
+  const pricesByOutcome = new Map();
+  let books = 0;
+  for (const book of event?.bookmakers || []) {
+    const market = book.markets?.find(m => m.key === "h2h");
+    const outcomes = (market?.outcomes || []).filter(outcome => outcome?.name && isValidPrice(outcome.price));
+    if (outcomes.length < 3) continue;
+    books += 1;
+    for (const outcome of outcomes) {
+      if (!pricesByOutcome.has(outcome.name)) pricesByOutcome.set(outcome.name, []);
+      pricesByOutcome.get(outcome.name).push(outcome.price);
+    }
+  }
+  if (books < 2) return 0;
+  let spread = 0;
+  for (const prices of pricesByOutcome.values()) {
+    if (prices.length < 2) continue;
+    spread = Math.max(spread, Math.max(...prices) - Math.min(...prices));
+  }
+  return spread;
 }
 
 function modelAgreement(model) {
