@@ -1,27 +1,40 @@
 import { SourceStatus } from "../providers/providerResult.js";
 import { redFlag, Severity } from "./redFlags.js";
+import { toDecimalOdds } from "../market/oddsMatching.js";
 
 function lineupsConfirmed(apiFootballResult) {
   const lineups = apiFootballResult?.data?.lineups || [];
   return Array.isArray(lineups) && lineups.length >= 2;
 }
 
-function bookmakerOdds(event) {
-  const values = [];
+// Cross-bookmaker disagreement: for each outcome (by name) the spread between
+// the highest and lowest price quoted by different bookmakers. Prices of
+// different outcomes (favourite vs underdog) must never be compared.
+export function marketSpread(event) {
+  const pricesByOutcome = new Map();
+  let books = 0;
   for (const book of event?.bookmakers || []) {
     const market = book.markets?.find(m => m.key === "h2h");
-    if (!market) continue;
-    const prices = market.outcomes?.map(outcome => outcome.price).filter(Boolean) || [];
-    if (prices.length >= 3) values.push(prices);
+    // One price per outcome name per bookmaker, so a book never "disagrees" with itself.
+    const bookPrices = new Map();
+    for (const outcome of market?.outcomes || []) {
+      const price = toDecimalOdds(outcome?.price);
+      if (outcome?.name && price !== null) bookPrices.set(outcome.name, price);
+    }
+    if (bookPrices.size < 3) continue;
+    books += 1;
+    for (const [name, price] of bookPrices) {
+      if (!pricesByOutcome.has(name)) pricesByOutcome.set(name, []);
+      pricesByOutcome.get(name).push(price);
+    }
   }
-  return values;
-}
-
-function marketSpread(event) {
-  const rows = bookmakerOdds(event);
-  if (rows.length < 2) return 0;
-  const flat = rows.flat();
-  return Math.max(...flat) - Math.min(...flat);
+  if (books < 2) return 0;
+  let spread = 0;
+  for (const prices of pricesByOutcome.values()) {
+    if (prices.length < 2) continue;
+    spread = Math.max(spread, Math.max(...prices) - Math.min(...prices));
+  }
+  return spread;
 }
 
 function modelAgreement(model) {

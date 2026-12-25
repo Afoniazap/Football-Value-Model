@@ -154,6 +154,19 @@ export function findOddsEvent(fixture, events) {
   return matchOddsEvent(fixture, events).event;
 }
 
+// Decimal odds must be finite and > 1. Numeric strings ("2.10") are accepted
+// for backward compatibility and converted to numbers; anything else is null.
+export function toDecimalOdds(price) {
+  if (typeof price === "string" && price.trim() === "") return null;
+  if (typeof price !== "number" && typeof price !== "string") return null;
+  const value = Number(price);
+  return Number.isFinite(value) && value > 1 ? value : null;
+}
+
+export function isValidDecimalOdds(price) {
+  return toDecimalOdds(price) !== null;
+}
+
 export function bestH2H(event) {
   if (!event) return null;
   let best = null;
@@ -169,12 +182,13 @@ export function bestH2H(event) {
 
     const row = {
       bookmaker: book.title,
-      home: values[event.home_team],
-      draw: values.Draw,
-      away: values[event.away_team]
+      home: toDecimalOdds(values[event.home_team]),
+      draw: toDecimalOdds(values.Draw),
+      away: toDecimalOdds(values[event.away_team])
     };
 
-    if (!row.home || !row.draw || !row.away) continue;
+    // A row with any malformed price (<= 1, negative, non-numeric) is skipped.
+    if (row.home === null || row.draw === null || row.away === null) continue;
     const score = row.home + row.draw + row.away;
     const bestScore = best ? best.home + best.draw + best.away : 0;
     // TODO: bestH2H later -> market consensus.
