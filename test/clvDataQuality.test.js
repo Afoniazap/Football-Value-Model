@@ -385,6 +385,25 @@ test("dual shadow CLV: a single benchmark observation (the entry tick itself, no
   assert.match(clv.reason,/SINGLE_OBSERVATION_NO_MOVEMENT_DATA/);
 });
 
+test("dual shadow CLV: a single benchmark observation genuinely AFTER entry (recorded while STALE) still yields price CLV",()=>{
+  const target=file("shadow-clv-single-post-entry");
+  let production=analyseFixture(fixture,shadowContext(),shadowOdds(2.1,3.2,4.2),config);
+  let row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability),marketFreshness:"STALE"};
+  updateDualShadowHistory(target,[row],[],"2026-09-05T12:00:00Z");
+  // the only benchmark ever captured is this single later fresh tick --
+  // genuinely after the real entry time, not a restatement of it
+  production=analyseFixture(fixture,shadowContext(),shadowOdds(1.8,3.3,4.6),config);
+  row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability)};
+  updateDualShadowHistory(target,[row],[],"2026-09-10T17:00:00Z");
+  updateDualShadowHistory(target,[],shadowHistory({home:2,away:1}),"2026-09-10T21:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  assert.equal(events.filter(e=>e.type==="SHADOW_PREDICTION").length,1);
+  assert.equal(events.filter(e=>e.type==="SHADOW_MARKET_BENCHMARK").length,1,"only the second tick produced a benchmark -- the first was STALE-gated");
+  const clv=events.find(e=>e.type==="SHADOW_RESULT").clvBenchmark;
+  assert.ok(Number.isFinite(clv.priceClvPercent),"the recorded entry price and the single later observation are genuinely different ticks -- real price movement evidence");
+  assert.equal(clv.noVigClv,null,"no-vig still has no valid entry-time reference (the single benchmark is also being used, circularly, as the only candidate entryObs)");
+});
+
 test("dual shadow CLV: a confirmed-unchanged fresh price near kickoff is still its own observation, and never labelled a confirmed closing line",()=>{
   const target=file("shadow-clv-unchanged-fresh");
   let production=analyseFixture(fixture,shadowContext(),shadowOdds(2.1,3.2,4.2),config);

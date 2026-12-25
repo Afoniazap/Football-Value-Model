@@ -103,13 +103,17 @@ function buildClvBenchmark(prediction,benchmarkSeries,kickoff,actualResult){
   // price move -- real data today is almost always single-source, but this
   // must not go unnoticed if/when multi-bookmaker coverage grows.
   if(base.entry.bookmaker&&base.closing.bookmaker)base.crossBookmaker=base.entry.bookmaker!==base.closing.bookmaker;
-  // entryObs===closingObs means the benchmark series only ever captured one
-  // tick (normally the same tick the prediction itself was created on) --
-  // that single observation is not independent follow-up evidence, so
-  // computing a priceClvPercent from it would fabricate a "0% move" finding
-  // from zero actual observations after entry, exactly like the noVigClv
-  // case below (which this mirrors).
-  if(entryObs!==closingObs&&Number.isFinite(base.entry.odds)&&Number.isFinite(base.closing.odds)&&base.closing.odds>0){
+  // Price CLV's "entry" is prediction.marketBenchmark.odds -- independent of
+  // the benchmark series -- so it only needs the closing observation to be
+  // genuinely later than the real entry time (prediction.createdAt), not a
+  // second benchmark-series entry. A single benchmark tick that lands AFTER
+  // entry (e.g. the prediction was recorded while STALE, so h2hBenchmark
+  // skipped that tick, and the next tick is the first ever captured) is
+  // still real follow-up evidence. Only a closing observation at or before
+  // the real entry time (no observation after entry at all) has to be
+  // rejected, to avoid fabricating a "0% move" from the entry tick restated
+  // as its own closing price.
+  if(new Date(closingObs.observedAt)>new Date(prediction.createdAt)&&Number.isFinite(base.entry.odds)&&Number.isFinite(base.closing.odds)&&base.closing.odds>0){
     base.priceClvPercent=Number(((base.entry.odds/base.closing.odds-1)*100).toFixed(2));
   }
   if(entryObs===closingObs){
