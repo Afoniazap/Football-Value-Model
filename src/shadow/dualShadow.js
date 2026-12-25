@@ -82,14 +82,20 @@ function buildClvBenchmark(prediction,benchmarkSeries,kickoff,actualResult){
   if(market!=="1X2"){base.reason="NON_1X2_MARKET_NOT_SUPPORTED";return base;}
   if(!pre.length){base.reason="NO_PREMATCH_BENCHMARK_AVAILABLE";return base;}
   const closingObs=pre.at(-1),entryObs=pre[0];
-  // 90min is 3x app.js's default 30min refresh cadence (REFRESH_MINUTES) --
-  // generous enough to tolerate a missed cycle or two, tight enough to still
-  // catch a feed that genuinely went stale hours before kickoff.
-  const minutesToKickoff=(new Date(kickoff)-new Date(closingObs.observedAt))/60000;
+  // Proximity to kickoff is not confirmation of a true closing line: data is
+  // only captured once per refresh cycle, not continuously, so the last
+  // observation we happen to have could still differ from the actual final
+  // tradable price even when it lands minutes before kickoff -- a feed that
+  // stalls early can coincidentally leave its last tick close in time, and
+  // we have no independent signal that the price didn't move after our last
+  // capture. There is currently no mechanism (e.g. a dedicated at-kickoff
+  // poll) that actually confirms the final price, so every observation is
+  // labelled LAST_OBSERVED_PREMATCH_PROXY. CLOSING_LINE is kept as a defined
+  // value for when such a confirmation mechanism exists.
   base.closing={odds:closingObs.closingCandidate.odds?.[side]??null,noVig:closingObs.closingCandidate.noVig?.[side]??null,
     bookmaker:closingObs.closingCandidate.bookmakers?.[side]??null,
     observedAt:closingObs.observedAt,source:closingObs.closingCandidate.source||null,
-    lineType:minutesToKickoff<=90?"CLOSING_LINE":"LAST_OBSERVED_PREMATCH_PROXY"};
+    lineType:"LAST_OBSERVED_PREMATCH_PROXY"};
   // Entry is the best cross-book price at prediction time (price-shopping,
   // the standard "best available" CLV convention); closing is the best
   // cross-book price just before kickoff. When both bookmaker identities are
@@ -97,7 +103,13 @@ function buildClvBenchmark(prediction,benchmarkSeries,kickoff,actualResult){
   // price move -- real data today is almost always single-source, but this
   // must not go unnoticed if/when multi-bookmaker coverage grows.
   if(base.entry.bookmaker&&base.closing.bookmaker)base.crossBookmaker=base.entry.bookmaker!==base.closing.bookmaker;
-  if(Number.isFinite(base.entry.odds)&&Number.isFinite(base.closing.odds)&&base.closing.odds>0){
+  // entryObs===closingObs means the benchmark series only ever captured one
+  // tick (normally the same tick the prediction itself was created on) --
+  // that single observation is not independent follow-up evidence, so
+  // computing a priceClvPercent from it would fabricate a "0% move" finding
+  // from zero actual observations after entry, exactly like the noVigClv
+  // case below (which this mirrors).
+  if(entryObs!==closingObs&&Number.isFinite(base.entry.odds)&&Number.isFinite(base.closing.odds)&&base.closing.odds>0){
     base.priceClvPercent=Number(((base.entry.odds/base.closing.odds-1)*100).toFixed(2));
   }
   if(entryObs===closingObs){

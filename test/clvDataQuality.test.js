@@ -6,6 +6,7 @@ import path from "node:path";
 import { updateMarketBetHistory, updateMarketBetMarketSnapshots, loadMarketBetStatistics } from "../src/statistics/marketBetHistory.js";
 import { buildDualShadow, updateDualShadowHistory } from "../src/shadow/dualShadow.js";
 import { analyseFixture } from "../src/engine/analyse.js";
+import { evaluateMarkets } from "../src/engine/markets.js";
 
 function file(name){return path.join(fs.mkdtempSync(path.join(os.tmpdir(),`fvm-clv-${name}-`)),"log.jsonl");}
 
@@ -32,7 +33,7 @@ test("CLV correctness: price and no-vig CLV computed from real entry vs last pre
   const clv=events.find(e=>e.type==="MARKET_BET_RESULT").clvBenchmark;
   assert.equal(clv.entry.odds,2.1);
   assert.equal(clv.closing.odds,1.8);
-  assert.equal(clv.closing.lineType,"CLOSING_LINE");
+  assert.equal(clv.closing.lineType,"LAST_OBSERVED_PREMATCH_PROXY","proximity to kickoff alone is never confirmation of a true closing line");
   assert.ok(clv.priceClvPercent>0,"entry odds beat the closing price -> positive CLV");
   assert.ok(clv.noVigClv>0,"no-vig probability of our side rose by closing -> positive CLV");
   assert.equal(stats.categories.VALUE.clv.coverage,1);
@@ -44,6 +45,19 @@ test("proxy labelling: a stale last observation far from kickoff is never presen
   updateMarketBetMarketSnapshots(target,[bet()],"2026-09-05T12:00:00Z");
   // no further snapshot after this -- last observation is 5 days before kickoff
   const stats=updateMarketBetHistory(target,[],result(2,1),"2026-09-10T21:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  const clv=events.find(e=>e.type==="MARKET_BET_RESULT").clvBenchmark;
+  assert.equal(clv.closing.lineType,"LAST_OBSERVED_PREMATCH_PROXY");
+});
+
+test("marketBetHistory CLV: lineType is never CLOSING_LINE -- no mechanism exists today to confirm a true closing line",()=>{
+  const target=file("clv-never-closing");
+  updateMarketBetHistory(target,[bet()],[],"2026-09-05T12:00:00Z");
+  updateMarketBetMarketSnapshots(target,[bet()],"2026-09-05T12:00:00Z");
+  // last snapshot lands 1 minute before kickoff -- maximally close, still not "confirmed"
+  const moved=bet({markets:[{market:"1X2",label:"П1",odds:1.8,bookmaker:"Book",benchmarkMarketOdds:{home:1.8,draw:3.3,away:4.6}}]});
+  updateMarketBetMarketSnapshots(target,[moved],"2026-09-10T17:59:00Z");
+  updateMarketBetHistory(target,[],result(2,1),"2026-09-10T21:00:00Z");
   const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
   const clv=events.find(e=>e.type==="MARKET_BET_RESULT").clvBenchmark;
   assert.equal(clv.closing.lineType,"LAST_OBSERVED_PREMATCH_PROXY");
@@ -108,7 +122,16 @@ test("market comparability: a moved line is never silently compared -- stale sam
   const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
   assert.equal(events.filter(e=>e.type==="MARKET_BET_MARKET_SNAPSHOT").length,1,"the line-3.0 tick must not be recorded as a same-line observation for a line-2.5 bet");
   const stats=updateMarketBetHistory(target,[],[{playedAt:"2026-09-10T18:00:00Z",homeTeam:{name:"Alpha"},awayTeam:{name:"Beta"},score:{fullTime:{home:2,away:1}},status:"FINISHED",provenance:{source:"TEST"}}],"2026-09-10T21:00:00Z");
-  assert.equal(stats.categories.VALUE.clv.coverage,1);
+  const result=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse).find(e=>e.type==="MARKET_BET_RESULT");
+  // The only snapshot ever recorded for this bet's own line (2.5) is the
+  // same tick as the prediction itself (2026-09-05T12:00:00Z) -- the line
+  // moved away before any later tick could re-observe it. That is zero
+  // follow-up evidence, not a confirmed unchanged price: never fabricate a
+  // 0% CLV from it.
+  assert.equal(result.clvBenchmark.reason,"SINGLE_OBSERVATION_NO_MOVEMENT_DATA");
+  assert.equal(result.clvBenchmark.priceClvPercent,null);
+  assert.equal(result.clvBenchmark.noVigClv,null);
+  assert.equal(stats.categories.VALUE.clv.coverage,0);
 });
 
 test("missing-data handling: no reachable quote at all stores null CLV with an explicit reason",()=>{
@@ -277,7 +300,92 @@ test("dual shadow CLV: a legacy prediction with no recorded selection never gues
   assert.equal(clv.reason,"SELECTION_UNKNOWN_LEGACY_RECORD");
 });
 
-test("dual shadow CLV: a confirmed-unchanged fresh price near kickoff is a real closing line, not a stale proxy",()=>{
+// --- AH no-vig CLV math: whole and quarter lines, through the real engine --
+
+const teamStrength={scoreMatrix:[{h:0,a:0,p:.08},{h:1,a:0,p:.14},{h:0,a:1,p:.07},{h:1,a:1,p:.16},{h:2,a:0,p:.1},{h:2,a:1,p:.12},{h:0,a:2,p:.04},{h:1,a:2,p:.07},{h:2,a:2,p:.06},{h:3,a:1,p:.06},{h:3,a:0,p:.05},{h:2,a:3,p:.02},{h:0,a:3,p:.01},{h:3,a:2,p:.02}]};
+const ahConsensus={probability:{home:.5,draw:.25,away:.25}};
+function ahOddsData(point,selectionOdds,oppositeOdds){
+  return {bookmakers:[{name:"Book",h2h:{home:2,draw:3.4,away:4},totals:[],spreads:[{name:"Alpha",point,odds:selectionOdds},{name:"Beta",point:-point,odds:oppositeOdds}]}],
+    best:{h2h:{home:{odds:2,bookmaker:"Book"},draw:{odds:3.4,bookmaker:"Book"},away:{odds:4,bookmaker:"Book"}},totals:{},
+      spreads:{["Alpha|"+point]:{name:"Alpha",point,odds:selectionOdds,bookmaker:"Book"},["Beta|"+(-point)]:{name:"Beta",point:-point,odds:oppositeOdds,bookmaker:"Book"}}},
+    benchmark:{h2h:{bookmaker:"Book",home:2,draw:3.4,away:4,overround:1/2+1/3.4+1/4-1},totals:{},
+      spreads:{[point]:{bookmaker:"Book",home:selectionOdds,away:oppositeOdds,point,overround:1/selectionOdds+1/oppositeOdds-1}}},
+    agreement:80};
+}
+function ahRow(point,selectionOdds,oppositeOdds){
+  const markets=evaluateMarkets({home:"Alpha",away:"Beta"},teamStrength,ahConsensus,ahOddsData(point,selectionOdds,oppositeOdds));
+  const best=markets.find(m=>m.market==="AH"&&m.line===point);
+  return {id:"ah",utcDate:"2026-09-10T18:00:00Z",home:"Alpha",away:"Beta",competition:"League",category:"VALUE",dataQuality:70,stability:75,
+    marketFreshness:"FRESH",marketAgreement:80,best,markets};
+}
+function devig(a,b){const ra=1/a,rb=1/b,sum=ra+rb;return ra/sum;}
+const ahResult=[{playedAt:"2026-09-10T18:00:00Z",homeTeam:{name:"Alpha"},awayTeam:{name:"Beta"},score:{fullTime:{home:2,away:1}},status:"FINISHED",provenance:{source:"TEST"}}];
+
+test("AH no-vig CLV math: quarter line (-0.25) matches hand-computed de-vig exactly",()=>{
+  const target=file("ah-clv-quarter");
+  updateMarketBetHistory(target,[ahRow(-0.25,1.95,1.95)],[],"2026-09-05T12:00:00Z");
+  updateMarketBetMarketSnapshots(target,[ahRow(-0.25,1.95,1.95)],"2026-09-05T12:00:00Z");
+  updateMarketBetMarketSnapshots(target,[ahRow(-0.25,1.7,2.2)],"2026-09-10T17:30:00Z");
+  updateMarketBetHistory(target,[],ahResult,"2026-09-10T21:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  const pred=events.find(e=>e.type==="MARKET_BET_PREDICTION");
+  const clv=events.find(e=>e.type==="MARKET_BET_RESULT").clvBenchmark;
+  assert.equal(pred.fairMarketProbability,devig(1.95,1.95));
+  assert.equal(clv.closing.noVig,devig(1.7,2.2));
+  assert.equal(clv.noVigClv,Number((devig(1.7,2.2)-devig(1.95,1.95)).toFixed(4)));
+});
+
+test("AH no-vig CLV math: whole/integer line (-1, real push mass) matches hand-computed de-vig exactly, and CLV survives a PUSH settlement",()=>{
+  const target=file("ah-clv-whole");
+  updateMarketBetHistory(target,[ahRow(-1,2.0,1.8)],[],"2026-09-05T12:00:00Z");
+  updateMarketBetMarketSnapshots(target,[ahRow(-1,2.0,1.8)],"2026-09-05T12:00:00Z");
+  updateMarketBetMarketSnapshots(target,[ahRow(-1,1.75,2.1)],"2026-09-10T17:30:00Z");
+  // Alpha(home) wins 2-1: diff+line = 1+(-1) = 0 -> PUSH for this exact whole line
+  const stats=updateMarketBetHistory(target,[],ahResult,"2026-09-10T21:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  const pred=events.find(e=>e.type==="MARKET_BET_PREDICTION");
+  const res=events.find(e=>e.type==="MARKET_BET_RESULT");
+  assert.equal(res.settlement,"PUSH");
+  assert.equal(res.unitProfit,0);
+  assert.equal(pred.fairMarketProbability,devig(2.0,1.8));
+  assert.equal(res.clvBenchmark.closing.noVig,devig(1.75,2.1));
+  assert.equal(res.clvBenchmark.noVigClv,Number((devig(1.75,2.1)-devig(2.0,1.8)).toFixed(4)),"CLV is a price/probability benchmark, independent of how the bet itself settled");
+  assert.equal(stats.categories.VALUE.clv.coverage,1);
+});
+
+test("AH no-vig CLV: a single same-tick observation (line vanished before any later match) never fabricates a 0% CLV",()=>{
+  const target=file("ah-clv-single-obs");
+  updateMarketBetHistory(target,[ahRow(-0.25,1.95,1.95)],[],"2026-09-05T12:00:00Z");
+  updateMarketBetMarketSnapshots(target,[ahRow(-0.25,1.95,1.95)],"2026-09-05T12:00:00Z");
+  // line moves to -0.5 -- the -0.25 candidate never appears again
+  updateMarketBetMarketSnapshots(target,[ahRow(-0.5,1.9,1.9)],"2026-09-10T17:30:00Z");
+  const stats=updateMarketBetHistory(target,[],ahResult,"2026-09-10T21:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  assert.equal(events.filter(e=>e.type==="MARKET_BET_MARKET_SNAPSHOT").length,1);
+  const clv=events.find(e=>e.type==="MARKET_BET_RESULT").clvBenchmark;
+  assert.equal(clv.priceClvPercent,null);
+  assert.equal(clv.noVigClv,null);
+  assert.equal(clv.reason,"SINGLE_OBSERVATION_NO_MOVEMENT_DATA");
+  assert.equal(stats.categories.VALUE.clv.coverage,0);
+});
+
+test("dual shadow CLV: a single benchmark observation (the entry tick itself, no later tick before kickoff) never fabricates a 0% CLV",()=>{
+  const target=file("shadow-clv-single-obs");
+  const production=analyseFixture(fixture,shadowContext(),shadowOdds(2.1,3.2,4.2),config);
+  const row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability)};
+  updateDualShadowHistory(target,[row],[],"2026-09-05T12:00:00Z");
+  // no further tick before kickoff -- the only benchmark observation is the
+  // same tick as the prediction itself
+  updateDualShadowHistory(target,[],shadowHistory({home:2,away:1}),"2026-09-10T21:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  assert.equal(events.filter(e=>e.type==="SHADOW_MARKET_BENCHMARK").length,1);
+  const clv=events.find(e=>e.type==="SHADOW_RESULT").clvBenchmark;
+  assert.equal(clv.priceClvPercent,null,"entry and closing both trace to the exact same tick -- zero follow-up evidence, not a confirmed 0% move");
+  assert.equal(clv.noVigClv,null);
+  assert.match(clv.reason,/SINGLE_OBSERVATION_NO_MOVEMENT_DATA/);
+});
+
+test("dual shadow CLV: a confirmed-unchanged fresh price near kickoff is still its own observation, and never labelled a confirmed closing line",()=>{
   const target=file("shadow-clv-unchanged-fresh");
   let production=analyseFixture(fixture,shadowContext(),shadowOdds(2.1,3.2,4.2),config);
   let row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability)};
@@ -292,7 +400,22 @@ test("dual shadow CLV: a confirmed-unchanged fresh price near kickoff is a real 
   assert.equal(benchmarks.length,2,"a confirmed-unchanged fresh tick is still its own observation");
   const clv=events.find(e=>e.type==="SHADOW_RESULT").clvBenchmark;
   assert.equal(clv.closing.observedAt,"2026-09-10T17:30:00Z");
-  assert.equal(clv.closing.lineType,"CLOSING_LINE","30min before kickoff with a confirmed-fresh tick must not be misclassified as a distant proxy");
+  assert.equal(clv.closing.lineType,"LAST_OBSERVED_PREMATCH_PROXY","proximity to kickoff alone is never confirmation of a true closing line -- see buildClvBenchmark");
+});
+
+test("dual shadow CLV: lineType is never CLOSING_LINE -- no mechanism exists today to confirm a true closing line",()=>{
+  const target=file("shadow-clv-never-closing");
+  let production=analyseFixture(fixture,shadowContext(),shadowOdds(2.1,3.2,4.2),config);
+  let row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability)};
+  updateDualShadowHistory(target,[row],[],"2026-09-05T12:00:00Z");
+  // last observation lands 1 minute before kickoff -- maximally close, still not "confirmed"
+  production=analyseFixture(fixture,shadowContext(),shadowOdds(1.8,3.3,4.6),config);
+  row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability)};
+  updateDualShadowHistory(target,[row],[],"2026-09-10T17:59:00Z");
+  updateDualShadowHistory(target,[],shadowHistory({home:2,away:1}),"2026-09-10T21:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  const clv=events.find(e=>e.type==="SHADOW_RESULT").clvBenchmark;
+  assert.equal(clv.closing.lineType,"LAST_OBSERVED_PREMATCH_PROXY");
 });
 
 test("dual shadow CLV: entry no-vig unavailable when market was STALE at prediction time and only turned fresh much later",()=>{

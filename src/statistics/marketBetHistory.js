@@ -127,9 +127,14 @@ export function updateMarketBetMarketSnapshots(filePath,results,now=new Date().t
 // CLV for a single graded VALUE/NEAR bet. entry is the real recorded bet
 // price/no-vig probability (prediction.odds / prediction.fairMarketProbability,
 // both already stored at prediction time); closing is the latest same-line
-// snapshot observed strictly before kickoff. A >90min gap between that
-// observation and kickoff means it is a last-observed-pre-match proxy, not a
-// genuine closing line -- labelled as such, never presented as the real thing.
+// snapshot observed strictly before kickoff. Proximity to kickoff is never
+// treated as confirmation of a genuine closing line -- see the comment in
+// shadow/dualShadow.js's buildClvBenchmark for why: data is only captured
+// once per refresh cycle, not continuously, so the last observation we have
+// could still differ from the actual final tradable price even when it
+// lands minutes before kickoff. Without an explicit confirmation mechanism
+// (none exists today), every observation is labelled
+// LAST_OBSERVED_PREMATCH_PROXY, never presented as a confirmed closing line.
 function buildMarketBetClv(prediction,snapshotSeries){
   const pre=(snapshotSeries||[]).filter(row=>new Date(row.observedAt)<new Date(prediction.kickoff)).sort((a,b)=>new Date(a.observedAt)-new Date(b.observedAt));
   const base={market:prediction.market,selection:prediction.selection,line:prediction.line,
@@ -137,15 +142,25 @@ function buildMarketBetClv(prediction,snapshotSeries){
     closing:null,crossBookmaker:null,priceClvPercent:null,noVigClv:null,reason:null};
   if(!pre.length){base.reason="NO_PREMATCH_SNAPSHOT_AVAILABLE";return base;}
   const closingObs=pre.at(-1);
-  // Same 90min threshold as shadow/dualShadow.js's buildClvBenchmark -- see
-  // that file for the refresh-cadence rationale.
-  const minutesToKickoff=(new Date(prediction.kickoff)-new Date(closingObs.observedAt))/60000;
   base.closing={odds:closingObs.odds,noVig:closingObs.noVigProbability,observedAt:closingObs.observedAt,bookmaker:closingObs.bookmaker,
-    lineType:minutesToKickoff<=90?"CLOSING_LINE":"LAST_OBSERVED_PREMATCH_PROXY"};
+    lineType:"LAST_OBSERVED_PREMATCH_PROXY"};
   // Same best-cross-book-price convention as shadow/dualShadow.js -- flag,
   // rather than silently mix, when entry and closing came from different
   // bookmakers.
   if(base.entry.bookmaker&&base.closing.bookmaker)base.crossBookmaker=base.entry.bookmaker!==base.closing.bookmaker;
+  // The first snapshot for a brand-new bet is normally recorded on the same
+  // tick as the prediction itself (app.js runs updateMarketBetHistory before
+  // updateMarketBetMarketSnapshots). If that same-tick snapshot is also the
+  // LAST one ever recorded for this line (e.g. the line stopped being quoted
+  // before any later tick could match it -- see matchingCandidate), it is not
+  // independent evidence: it is a restatement of the entry price, not a
+  // confirmed (even unchanged) observation closer to kickoff. Reporting 0%
+  // CLV from it would fabricate a "no movement" finding from zero follow-up
+  // data. Mirrors dualShadow.js's entryObs===closingObs handling.
+  if(closingObs.observedAt===base.entry.observedAt){
+    base.reason="SINGLE_OBSERVATION_NO_MOVEMENT_DATA";
+    return base;
+  }
   if(finite(base.entry.odds)&&finite(closingObs.odds)&&Number(closingObs.odds)>0){
     base.priceClvPercent=Number(((base.entry.odds/Number(closingObs.odds)-1)*100).toFixed(2));
   }
