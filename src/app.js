@@ -14,7 +14,7 @@ import { appendLocalHistory, buildLocalHistoryContext, loadRawLocalHistory, merg
 import { backfillFromProviderCaches } from "./history/cacheBackfill.js";
 import { discoverFixtures } from "./fixtures/discovery.js";
 import { loadPredictionStatistics, updatePredictionHistory, updatePredictionSnapshots, updateSnapshotGrading, loadHistoryEvents, listHistoryDates, listHistoryMatches } from "./statistics/predictionHistory.js";
-import { loadMarketBetStatistics, updateMarketBetHistory } from "./statistics/marketBetHistory.js";
+import { loadMarketBetStatistics, updateMarketBetHistory, updateMarketBetMarketSnapshots } from "./statistics/marketBetHistory.js";
 import { auditMarketSnapshots, enforceMarketFreshness, resolveMarketSnapshots } from "./markets/marketSnapshots.js";
 import { databaseStats, dedupeLogicalMatches, getTeamLastMatches, hasSourceDate, importHistoryMatches, loadAllHistory, openHistoryDatabase } from "./history/sqliteHistory.js";
 import { completedUtcDates, recentRefetchDates } from "./history/harvestDates.js";
@@ -420,7 +420,15 @@ async function refresh(){
         fetchedAt,
         normalizedBookmakers:marketData?.bookmakers?.length||0,
         matchConfidence:event?1:oddsApiIoEvent?.matchConfidence??(marketData?.source==="API_FOOTBALL"?1:null)
-      }};
+      },
+      // Compact 1X2 per-bookmaker breakdown -- already computed in-memory by
+      // connectors/odds.js extractMarkets(), just not previously surfaced
+      // past marketDiagnostic.normalizedBookmakers (a count only). No new
+      // request: same marketData this tick already fetched for the model.
+      marketBookmakerQuotes:(marketData?.bookmakers||[])
+        .filter(b=>Number.isFinite(b.h2h?.home)&&Number.isFinite(b.h2h?.draw)&&Number.isFinite(b.h2h?.away))
+        .map(b=>({bookmaker:b.name,home:b.h2h.home,draw:b.h2h.draw,away:b.h2h.away,lastUpdate:b.lastUpdate||null}))
+      };
       let analysis=analyseFixture(
           fixtureWithMarketDiagnostic,
           mergedContext,
@@ -449,6 +457,9 @@ async function refresh(){
     const storageStarted=Date.now();
     const completedHistory=loadAllHistory(historyDatabase),storedAt=new Date().toISOString();
     state.statistics=updatePredictionHistory(PREDICTION_HISTORY_FILE,state.results,completedHistory,storedAt);
+    // Must run before updateMarketBetHistory: it appends pre-kickoff market
+    // snapshots to the same file, read-once at CLV grading time below.
+    updateMarketBetMarketSnapshots(MARKET_BET_HISTORY_FILE,state.results,storedAt);
     state.marketStatistics=updateMarketBetHistory(MARKET_BET_HISTORY_FILE,state.results,completedHistory,storedAt);
     // Full-lifecycle snapshot/transition/grading history — same file as
     // above, additive event types (see statistics/predictionHistory.js).

@@ -24,7 +24,62 @@ function h2hBenchmark(row,observedAt){
   const prices={};for(const item of row.markets||[]){if(item.market!=="1X2"||!Number.isFinite(item.odds))continue;if(item.label==="X")prices.draw=item.odds;else if(String(item.label).includes("1"))prices.home=item.odds;else if(String(item.label).includes("2"))prices.away=item.odds;}
   if(!KEYS.every(key=>Number.isFinite(prices[key])))return null;
   const raw=Object.fromEntries(KEYS.map(key=>[key,1/prices[key]])),sum=KEYS.reduce((n,key)=>n+raw[key],0);
-  return {odds:prices,noVig:Object.fromEntries(KEYS.map(key=>[key,raw[key]/sum])),observedAt,source:row.marketSource||null,benchmarkOnly:true};
+  // marketAgreement/bookmakerCount/fetchedAt are already computed upstream
+  // (extractMarkets/computeBenchmark in connectors/odds.js, surfaced on the
+  // analysis row) -- captured here verbatim, no new computation or request.
+  return {odds:prices,noVig:Object.fromEntries(KEYS.map(key=>[key,raw[key]/sum])),observedAt,source:row.marketSource||null,benchmarkOnly:true,
+    marketAgreement:Number.isFinite(row.marketAgreement)?row.marketAgreement:null,
+    bookmakerCount:Number.isFinite(row.marketDiagnostic?.normalizedBookmakers)?row.marketDiagnostic.normalizedBookmakers:null,
+    quoteFetchedAt:row.marketFetchedAt||null,
+    bookmakerQuotes:Array.isArray(row.marketBookmakerQuotes)?row.marketBookmakerQuotes:[]};
+}
+
+// Side label convention mirrors h2hBenchmark's own parsing ("X"=draw, label
+// containing "1"=home, containing "2"=away) so CLV always reads the same
+// side the production candidate's own label already encodes.
+function sideFromLabel(label){
+  if(label==null)return null;
+  const text=String(label);
+  if(text==="X")return "draw";
+  if(text.includes("1"))return "home";
+  if(text.includes("2"))return "away";
+  return null;
+}
+
+// CLV (closing-line value), 1X2-only (the only market this file tracks a
+// pre-match price series for). Never reads a benchmark observed at/after
+// kickoff (`pre` filter below) -- enforces the no-post-kickoff rule
+// independently of callers. `entry` price is the REAL recorded bet price
+// (prediction.marketBenchmark.odds, logged once at first-seen); `closing`
+// is the latest pre-kickoff observation in the existing benchmark series.
+// A >90min gap between the latest observation and kickoff means we never
+// actually captured a true closing line -- labelled as a proxy, not
+// silently presented as one.
+function buildClvBenchmark(prediction,benchmarkSeries,kickoff,actualResult){
+  const pre=(benchmarkSeries||[]).filter(row=>new Date(row.observedAt)<new Date(kickoff)).sort((a,b)=>new Date(a.observedAt)-new Date(b.observedAt));
+  const side=sideFromLabel(prediction.marketBenchmark?.selection)||(valid(prediction.models?.production?.probability)?top(prediction.models.production.probability):null);
+  const market=prediction.marketBenchmark?.market||null;
+  const base={market,selection:side,line:null,outcome:actualResult,
+    entry:{odds:Number.isFinite(prediction.marketBenchmark?.odds)?prediction.marketBenchmark.odds:null,observedAt:prediction.createdAt,source:"PREDICTION_TIME"},
+    closing:null,priceClvPercent:null,noVigClv:null,reason:null};
+  if(!side||market!=="1X2"){base.reason="NON_1X2_OR_UNKNOWN_SELECTION_NOT_SUPPORTED";return base;}
+  if(!pre.length){base.reason="NO_PREMATCH_BENCHMARK_AVAILABLE";return base;}
+  const closingObs=pre.at(-1),entryObs=pre[0];
+  const minutesToKickoff=(new Date(kickoff)-new Date(closingObs.observedAt))/60000;
+  base.closing={odds:closingObs.closingCandidate.odds?.[side]??null,noVig:closingObs.closingCandidate.noVig?.[side]??null,
+    observedAt:closingObs.observedAt,source:closingObs.closingCandidate.source||null,
+    lineType:minutesToKickoff<=90?"CLOSING_LINE":"LAST_OBSERVED_PREMATCH_PROXY"};
+  if(Number.isFinite(base.entry.odds)&&Number.isFinite(base.closing.odds)&&base.closing.odds>0){
+    base.priceClvPercent=Number(((base.entry.odds/base.closing.odds-1)*100).toFixed(2));
+  }
+  if(entryObs===closingObs){
+    base.reason=(base.reason?base.reason+";":"")+"SINGLE_OBSERVATION_NO_MOVEMENT_DATA";
+  }else{
+    const entryNoVig=entryObs.closingCandidate.noVig?.[side]??null;
+    if(Number.isFinite(entryNoVig)&&Number.isFinite(base.closing.noVig))base.noVigClv=Number((base.closing.noVig-entryNoVig).toFixed(4));
+  }
+  if(base.priceClvPercent===null&&base.noVigClv===null&&!base.reason)base.reason="NO_COMPARABLE_QUOTE";
+  return base;
 }
 
 export function buildDualShadow(fixture,context,productionProbability){
@@ -44,7 +99,19 @@ function summarizeModel(predictions,results,key){
   const graded=results.filter(row=>row.metrics?.[key]);
   return {predictions:predictions.filter(row=>valid(row.models?.[key]?.probability)).length,completed:graded.length,accuracy:graded.length?graded.filter(row=>row.metrics[key].topPickCorrect).length/graded.length:null,brier:average(graded.map(row=>row.metrics[key].brier)),logLoss:average(graded.map(row=>row.metrics[key].logLoss)),meanDrawProbability:average(predictions.map(row=>row.models?.[key]?.probability?.draw)),meanMaxProbability:average(predictions.map(row=>row.models?.[key]?.probability&&Math.max(...KEYS.map(k=>row.models[key].probability[k]))))};
 }
-function summarySet(predictions,results){return {sample:results.length,production:summarizeModel(predictions,results,"production"),challenger:summarizeModel(predictions,results,"challenger"),v2h:summarizeModel(predictions,results,"v2h")};}
+// CLV is a market-level stat (one per fixture, not per shadow model), so it
+// lives once per summarySet rather than inside summarizeModel.
+function summarizeClv(results){
+  const withClv=results.filter(row=>row.clvBenchmark&&(Number.isFinite(row.clvBenchmark.priceClvPercent)||Number.isFinite(row.clvBenchmark.noVigClv)));
+  const priceValues=withClv.map(row=>row.clvBenchmark.priceClvPercent).filter(Number.isFinite);
+  const noVigValues=withClv.map(row=>row.clvBenchmark.noVigClv).filter(Number.isFinite);
+  const lineType=Object.fromEntries(["CLOSING_LINE","LAST_OBSERVED_PREMATCH_PROXY"].map(key=>[key,withClv.filter(row=>row.clvBenchmark.closing?.lineType===key).length]));
+  return {coverage:withClv.length,sample:results.length,
+    averagePriceClvPercent:average(priceValues),averageNoVigClv:average(noVigValues),
+    beatClosingPricePercent:priceValues.length?priceValues.filter(v=>v>0).length/priceValues.length:null,
+    lineType};
+}
+function summarySet(predictions,results){return {sample:results.length,production:summarizeModel(predictions,results,"production"),challenger:summarizeModel(predictions,results,"challenger"),v2h:summarizeModel(predictions,results,"v2h"),clv:summarizeClv(results)};}
 function grouped(predictions,results,group){
   const groupByKey=new Map(predictions.map(row=>[row.snapshotKey,group(row)]));
   return Object.fromEntries([...new Set(groupByKey.values())].map(name=>[name,summarySet(predictions.filter(row=>groupByKey.get(row.snapshotKey)===name),results.filter(row=>groupByKey.get(row.snapshotKey)===name))]));
@@ -67,7 +134,7 @@ export function updateDualShadowHistory(file,fixtures,history,now=new Date().toI
   for(const row of fixtures||[]){
     if(!row.shadow||new Date(row.utcDate)<=new Date(now))continue;
     const key=snapshotKey(row);if(known.has(key))continue;
-    additions.push({schemaVersion:1,type:"SHADOW_PREDICTION",snapshotKey:key,createdAt:now,kickoff:row.utcDate,fixtureId:String(row.id),home:row.home,away:row.away,competition:row.competition,competitionCode:row.competitionCode||null,productionCategory:row.category,models:row.shadow,disagreement:row.shadow.disagreement,marketBenchmark:row.best?{odds:row.best.odds,market:row.best.market,selection:row.best.selection,benchmarkOnly:true}:null});known.add(key);
+    additions.push({schemaVersion:1,type:"SHADOW_PREDICTION",snapshotKey:key,createdAt:now,kickoff:row.utcDate,fixtureId:String(row.id),home:row.home,away:row.away,competition:row.competition,competitionCode:row.competitionCode||null,productionCategory:row.category,models:row.shadow,disagreement:row.shadow.disagreement,marketBenchmark:row.best?{odds:row.best.odds,market:row.best.market,selection:row.best.label,benchmarkOnly:true}:null});known.add(key);
   }
   for(const row of fixtures||[]){
     if(!row.shadow||new Date(row.utcDate)<=new Date(now))continue;const key=snapshotKey(row),market=h2hBenchmark(row,now);if(!market)continue;
@@ -78,8 +145,9 @@ export function updateDualShadowHistory(file,fixtures,history,now=new Date().toI
   for(const prediction of [...predictions,...additions.filter(row=>row.type==="SHADOW_PREDICTION")]){
     if(graded.has(prediction.snapshotKey)||new Date(prediction.kickoff)>=new Date(now))continue;
     const match=historyMatch(prediction,history),result=actual(match);if(!result)continue;
-    const closing=[...benchmarks,...additions].filter(row=>row.type==="SHADOW_MARKET_BENCHMARK"&&row.snapshotKey===prediction.snapshotKey&&new Date(row.observedAt)<new Date(prediction.kickoff)).at(-1)?.closingCandidate||null;
-    additions.push({schemaVersion:1,type:"SHADOW_RESULT",snapshotKey:prediction.snapshotKey,gradedAt:now,fixtureId:prediction.fixtureId,home:prediction.home,away:prediction.away,competition:prediction.competition,productionCategory:prediction.productionCategory,actual:result,score:match.score.fullTime,metrics:{production:metrics(prediction.models.production.probability,result),challenger:metrics(prediction.models.challenger.probability,result),v2h:metrics(prediction.models.v2h.probability,result)},marketBenchmark:closing?{closingNoVig:closing.noVig,observedAt:closing.observedAt,source:closing.source,benchmarkOnly:true}:null,clvBenchmark:null,resultSource:match.provenance?.source||match.provenance?.sources?.[0]||"LOCAL_HISTORY"});graded.add(prediction.snapshotKey);
+    const benchmarkSeries=[...benchmarks,...additions].filter(row=>row.type==="SHADOW_MARKET_BENCHMARK"&&row.snapshotKey===prediction.snapshotKey);
+    const closing=benchmarkSeries.filter(row=>new Date(row.observedAt)<new Date(prediction.kickoff)).at(-1)?.closingCandidate||null;
+    additions.push({schemaVersion:1,type:"SHADOW_RESULT",snapshotKey:prediction.snapshotKey,gradedAt:now,fixtureId:prediction.fixtureId,home:prediction.home,away:prediction.away,competition:prediction.competition,productionCategory:prediction.productionCategory,actual:result,score:match.score.fullTime,metrics:{production:metrics(prediction.models.production.probability,result),challenger:metrics(prediction.models.challenger.probability,result),v2h:metrics(prediction.models.v2h.probability,result)},marketBenchmark:closing?{closingNoVig:closing.noVig,observedAt:closing.observedAt,source:closing.source,benchmarkOnly:true}:null,clvBenchmark:buildClvBenchmark(prediction,benchmarkSeries,prediction.kickoff,result),resultSource:match.provenance?.source||match.provenance?.sources?.[0]||"LOCAL_HISTORY"});graded.add(prediction.snapshotKey);
   }
   append(file,additions);return buildDualShadowStatistics([...events,...additions]);
 }
