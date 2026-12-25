@@ -85,18 +85,30 @@ export function updateMarketBetMarketSnapshots(filePath,results,now=new Date().t
     if(!pendingByFixture.has(id))pendingByFixture.set(id,[]);
     pendingByFixture.get(id).push(row);
   }
-  const existingSnapshots=events.filter(row=>row.type==="MARKET_BET_MARKET_SNAPSHOT");
+  // Exact-duplicate guard only (same bet, same observation timestamp) -- not
+  // a value-based dedup. candidate.odds (the best executable price) and the
+  // noVig that benchmarkMarketOdds derives can move independently (different
+  // source), and a confirmed-unchanged price on a fresh tick must still
+  // update observedAt so a stale-looking last observation near kickoff
+  // doesn't get misclassified as a distant proxy.
+  const seen=new Set(events.filter(row=>row.type==="MARKET_BET_MARKET_SNAPSHOT").map(row=>`${row.snapshotKey}|${row.observedAt}`));
   const additions=[];
   for(const row of results||[]){
     if(new Date(row.utcDate)<=new Date(now))continue;
+    // Same FRESH-only gate as shadow/dualShadow.js's h2hBenchmark: cached
+    // STALE data (resolveMarketSnapshots can serve it hours-old during a
+    // provider outage) must never be timestamped as "observed now" and
+    // graded as a closing line.
+    if(row.marketFreshness&&row.marketFreshness!=="FRESH")continue;
     const pending=pendingByFixture.get(fixtureIdentity(row));
     if(!pending)continue;
     for(const prediction of pending){
       const candidate=matchingCandidate(prediction,row);
       if(!candidate||!finite(candidate.odds))continue;
+      const dedupeKey=`${prediction.snapshotKey}|${now}`;
+      if(seen.has(dedupeKey))continue;
+      seen.add(dedupeKey);
       const noVig=sideNoVigProbability(prediction.market,prediction.selection,candidate.benchmarkMarketOdds);
-      const previous=[...existingSnapshots,...additions].filter(x=>x.type==="MARKET_BET_MARKET_SNAPSHOT"&&x.snapshotKey===prediction.snapshotKey).at(-1);
-      if(previous&&previous.odds===Number(candidate.odds)&&(previous.bookmaker||null)===(candidate.bookmaker||null))continue;
       additions.push({schemaVersion:1,type:"MARKET_BET_MARKET_SNAPSHOT",snapshotKey:prediction.snapshotKey,observedAt:now,odds:Number(candidate.odds),bookmaker:candidate.bookmaker||null,
         noVigProbability:Number.isFinite(noVig)?noVig:null,
         marketFreshness:row.marketFreshness||null,

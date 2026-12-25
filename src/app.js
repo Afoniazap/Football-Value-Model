@@ -457,10 +457,14 @@ async function refresh(){
     const storageStarted=Date.now();
     const completedHistory=loadAllHistory(historyDatabase),storedAt=new Date().toISOString();
     state.statistics=updatePredictionHistory(PREDICTION_HISTORY_FILE,state.results,completedHistory,storedAt);
-    // Must run before updateMarketBetHistory: it appends pre-kickoff market
-    // snapshots to the same file, read-once at CLV grading time below.
-    updateMarketBetMarketSnapshots(MARKET_BET_HISTORY_FILE,state.results,storedAt);
+    // Must run after updateMarketBetHistory: a bet that first qualifies as
+    // VALUE/NEAR this very tick only gets its MARKET_BET_PREDICTION written
+    // by that call, so running the snapshot pass first would miss it (it
+    // isn't a "pending prediction" yet) -- this order lets a brand-new bet
+    // still receive this tick's quote instead of permanently missing its
+    // first and possibly only pre-kickoff observation.
     state.marketStatistics=updateMarketBetHistory(MARKET_BET_HISTORY_FILE,state.results,completedHistory,storedAt);
+    updateMarketBetMarketSnapshots(MARKET_BET_HISTORY_FILE,state.results,storedAt);
     // Full-lifecycle snapshot/transition/grading history — same file as
     // above, additive event types (see statistics/predictionHistory.js).
     updatePredictionSnapshots(PREDICTION_HISTORY_FILE,state.results,storedAt);

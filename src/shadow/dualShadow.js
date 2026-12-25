@@ -67,12 +67,19 @@ function sideFromLabel(label){
 // silently presented as one.
 function buildClvBenchmark(prediction,benchmarkSeries,kickoff,actualResult){
   const pre=(benchmarkSeries||[]).filter(row=>new Date(row.observedAt)<new Date(kickoff)).sort((a,b)=>new Date(a.observedAt)-new Date(b.observedAt));
-  const side=sideFromLabel(prediction.marketBenchmark?.selection)||(valid(prediction.models?.production?.probability)?top(prediction.models.production.probability):null);
+  // No fallback to the model's top-probability side: analyseFixture() picks
+  // `best` by FDS, not raw probability rank, so a value bet can legitimately
+  // be on a different outcome. A legacy record from before marketBenchmark.
+  // selection was fixed (it used to read a field that never existed) has no
+  // reliable way to recover which side was actually bet -- guessing would
+  // silently compare entry/closing odds for the wrong outcome.
+  const side=sideFromLabel(prediction.marketBenchmark?.selection);
   const market=prediction.marketBenchmark?.market||null;
   const base={market,selection:side,line:null,outcome:actualResult,
     entry:{odds:Number.isFinite(prediction.marketBenchmark?.odds)?prediction.marketBenchmark.odds:null,bookmaker:prediction.marketBenchmark?.bookmaker||null,observedAt:prediction.createdAt,source:"PREDICTION_TIME"},
     closing:null,crossBookmaker:null,priceClvPercent:null,noVigClv:null,reason:null};
-  if(!side||market!=="1X2"){base.reason="NON_1X2_OR_UNKNOWN_SELECTION_NOT_SUPPORTED";return base;}
+  if(!side){base.reason="SELECTION_UNKNOWN_LEGACY_RECORD";return base;}
+  if(market!=="1X2"){base.reason="NON_1X2_MARKET_NOT_SUPPORTED";return base;}
   if(!pre.length){base.reason="NO_PREMATCH_BENCHMARK_AVAILABLE";return base;}
   const closingObs=pre.at(-1),entryObs=pre[0];
   // 90min is 3x app.js's default 30min refresh cadence (REFRESH_MINUTES) --

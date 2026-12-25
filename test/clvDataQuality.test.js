@@ -64,14 +64,35 @@ test("no future-data leakage: a snapshot is never recorded at or after kickoff",
   }
 });
 
-test("no duplicates: unchanged odds across repeated ticks append exactly one snapshot",()=>{
+test("no duplicates: a confirmed-unchanged price on a later fresh tick still records a new, independent observation",()=>{
   const target=file("clv-dedup");
   updateMarketBetHistory(target,[bet()],[],"2026-09-05T12:00:00Z");
   updateMarketBetMarketSnapshots(target,[bet()],"2026-09-05T12:00:00Z");
   updateMarketBetMarketSnapshots(target,[bet()],"2026-09-06T12:00:00Z");
   updateMarketBetMarketSnapshots(target,[bet()],"2026-09-07T12:00:00Z");
   const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  const snapshots=events.filter(e=>e.type==="MARKET_BET_MARKET_SNAPSHOT");
+  assert.equal(snapshots.length,3,"each fresh tick is its own observation, even if the price itself did not move");
+  assert.deepEqual(snapshots.map(s=>s.observedAt),["2026-09-05T12:00:00Z","2026-09-06T12:00:00Z","2026-09-07T12:00:00Z"]);
+});
+
+test("no duplicates: calling the snapshot pass twice for the exact same tick never appends twice",()=>{
+  const target=file("clv-dedup-exact");
+  updateMarketBetHistory(target,[bet()],[],"2026-09-05T12:00:00Z");
+  updateMarketBetMarketSnapshots(target,[bet()],"2026-09-05T12:00:00Z");
+  updateMarketBetMarketSnapshots(target,[bet()],"2026-09-05T12:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
   assert.equal(events.filter(e=>e.type==="MARKET_BET_MARKET_SNAPSHOT").length,1);
+});
+
+test("stale cached quotes are never recorded as a market snapshot",()=>{
+  const target=file("clv-stale-gate");
+  updateMarketBetHistory(target,[bet()],[],"2026-09-05T12:00:00Z");
+  const stale=bet({marketFreshness:"STALE",markets:[{market:"1X2",label:"П1",odds:1.5,bookmaker:"Book",benchmarkMarketOdds:{home:1.5,draw:3.0,away:5.0}}]});
+  const added=updateMarketBetMarketSnapshots(target,[stale],"2026-09-10T17:00:00Z");
+  assert.equal(added,0);
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  assert.equal(events.filter(e=>e.type==="MARKET_BET_MARKET_SNAPSHOT").length,0);
 });
 
 test("market comparability: a moved line is never silently compared -- stale same-line observation stays the only reference",()=>{
@@ -228,4 +249,30 @@ test("dual shadow CLV: a closing price from a different bookmaker than the entry
   assert.equal(clv.entry.bookmaker,"Book");
   assert.equal(clv.closing.bookmaker,"OtherBook");
   assert.equal(clv.crossBookmaker,true);
+});
+
+test("dual shadow CLV: a legacy prediction with no recorded selection never guesses the side",()=>{
+  const target=file("shadow-clv-legacy-selection");
+  let production=analyseFixture(fixture,shadowContext(),shadowOdds(2.1,3.2,4.2),config);
+  let row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability)};
+  updateDualShadowHistory(target,[row],[],"2026-09-05T12:00:00Z");
+  production=analyseFixture(fixture,shadowContext(),shadowOdds(1.8,3.3,4.6),config);
+  row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability)};
+  updateDualShadowHistory(target,[row],[],"2026-09-10T17:00:00Z");
+  // Simulate a pre-fix legacy SHADOW_PREDICTION (written before
+  // marketBenchmark.selection read the correct field) by stripping it out
+  // after the fact, the same shape every real pre-fix record has.
+  const lines=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  const rewritten=lines.map(line=>{
+    if(line.type==="SHADOW_PREDICTION"&&line.marketBenchmark)delete line.marketBenchmark.selection;
+    return line;
+  });
+  fs.writeFileSync(target,rewritten.map(l=>JSON.stringify(l)).join("\n")+"\n");
+  updateDualShadowHistory(target,[],shadowHistory({home:2,away:1}),"2026-09-10T21:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  const clv=events.find(e=>e.type==="SHADOW_RESULT").clvBenchmark;
+  assert.equal(clv.selection,null);
+  assert.equal(clv.priceClvPercent,null);
+  assert.equal(clv.noVigClv,null);
+  assert.equal(clv.reason,"SELECTION_UNKNOWN_LEGACY_RECORD");
 });
