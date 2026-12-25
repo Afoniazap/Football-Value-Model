@@ -11,7 +11,9 @@ Baseline: PR #1 merged into main (478dcfe); `npm test` green before changes.
 ### Fixed (confirmed)
 - **MARKET_DISAGREEMENT Risk flag compared the wrong prices** (`src/risk/riskScore.js`). The old `marketSpread` = max − min over *all* h2h prices of all books, i.e. favourite vs underdog, so the flag ("Bookmaker prices differ materially") fired on almost every fixture with ≥2 books (e.g. 1.90/3.40/4.20 vs 1.92/3.45/4.10 → 2.30 > 1.5 → −6 Risk). Now: per outcome (by name, not position) spread across books; same 1.5 threshold. Same input after fix: 0.10 → no flag. Real disagreement (4.20 vs 6.00 on away) still flags.
 - **Malformed decimal odds accepted** (`bestH2H`, market cache). Prices ≤ 1, negative (American), strings or non-finite could become the "best" row and feed edge/EV. Now rows with any invalid price are skipped and invalid quotes are not written to the odds history. Valid numeric odds behave exactly as before.
-- Test: `tests/stage19.test.js` (in `npm test`). No model math, thresholds or decision logic changed.
+- Test: `tests/marketOddsValidation.test.js` (in `npm test`). No model math, thresholds or decision logic changed.
+- Review fixes (same run, after owner-authorised review): numeric-string odds ("2.10") stay accepted for backward compatibility and are converted to numbers (old code summed them as strings in `bestH2H`); duplicate outcome rows inside one bookmaker no longer count as cross-book disagreement; market-cache round trip and append-only history covered by test; `doctor` OK on quotes written by the new code.
+- Overlap: PR #13 (risk spread) and PR #11/#15 (bestH2H price validation) contain equivalent fixes, still unmerged. Open PRs #7–#16 all add `tests/stage19.test.js` and edit `package.json` → merge conflicts; this PR uses a distinct test name. Production device runs `termux-v0.5`, which has a different code layout and is not touched by this PR.
 
 ### Open / not yet addressed
 - `npm run doctor` cannot run in the cloud checkout (no `.env`, ALLOWED_CHAT_IDS required) — verify locally.

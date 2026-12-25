@@ -1,13 +1,10 @@
 import { SourceStatus } from "../providers/providerResult.js";
 import { redFlag, Severity } from "./redFlags.js";
+import { toDecimalOdds } from "../market/oddsMatching.js";
 
 function lineupsConfirmed(apiFootballResult) {
   const lineups = apiFootballResult?.data?.lineups || [];
   return Array.isArray(lineups) && lineups.length >= 2;
-}
-
-function isValidPrice(price) {
-  return typeof price === "number" && Number.isFinite(price) && price > 1;
 }
 
 // Cross-bookmaker disagreement: for each outcome (by name) the spread between
@@ -18,12 +15,17 @@ export function marketSpread(event) {
   let books = 0;
   for (const book of event?.bookmakers || []) {
     const market = book.markets?.find(m => m.key === "h2h");
-    const outcomes = (market?.outcomes || []).filter(outcome => outcome?.name && isValidPrice(outcome.price));
-    if (outcomes.length < 3) continue;
+    // One price per outcome name per bookmaker, so a book never "disagrees" with itself.
+    const bookPrices = new Map();
+    for (const outcome of market?.outcomes || []) {
+      const price = toDecimalOdds(outcome?.price);
+      if (outcome?.name && price !== null) bookPrices.set(outcome.name, price);
+    }
+    if (bookPrices.size < 3) continue;
     books += 1;
-    for (const outcome of outcomes) {
-      if (!pricesByOutcome.has(outcome.name)) pricesByOutcome.set(outcome.name, []);
-      pricesByOutcome.get(outcome.name).push(outcome.price);
+    for (const [name, price] of bookPrices) {
+      if (!pricesByOutcome.has(name)) pricesByOutcome.set(name, []);
+      pricesByOutcome.get(name).push(price);
     }
   }
   if (books < 2) return 0;
