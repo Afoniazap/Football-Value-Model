@@ -1,0 +1,169 @@
+{
+  "generatedAt": "2026-12-25T07:47:05.505Z",
+  "note": "Параметры alpha/T/Platt(a,b) подбирались ТОЛЬКО на предыдущих фолдах (walk-forward), применены к следующему без повторной настройки. raw_market/raw_production не требуют подбора параметров (приведены как неподгоняемая база).",
+  "foldsUsed": 5,
+  "chosenParamsPerFold": [
+    {
+      "fold": 1,
+      "trainN": 235,
+      "testN": 235,
+      "alpha": 0,
+      "T": 1.8,
+      "plattA": -0.293,
+      "plattB": 0.544
+    },
+    {
+      "fold": 2,
+      "trainN": 470,
+      "testN": 235,
+      "alpha": 0,
+      "T": 2,
+      "plattA": -0.327,
+      "plattB": 0.496
+    },
+    {
+      "fold": 3,
+      "trainN": 705,
+      "testN": 235,
+      "alpha": 0,
+      "T": 1.6,
+      "plattA": -0.239,
+      "plattB": 0.63
+    },
+    {
+      "fold": 4,
+      "trainN": 940,
+      "testN": 235,
+      "alpha": 0,
+      "T": 1.5,
+      "plattA": -0.222,
+      "plattB": 0.654
+    }
+  ],
+  "outOfSampleSummary": {
+    "raw_market": {
+      "n": 940,
+      "meanBrierOutOfSample": 0.575
+    },
+    "raw_production": {
+      "n": 940,
+      "meanBrierOutOfSample": 0.6257
+    },
+    "blend_alpha_fit": {
+      "n": 940,
+      "meanBrierOutOfSample": 0.575
+    },
+    "temperature_scaling_fit": {
+      "n": 940,
+      "meanBrierOutOfSample": 0.6214
+    },
+    "platt_scaling_fit": {
+      "n": 940,
+      "meanBrierOutOfSample": 0.6208
+    },
+    "productionMinusMarketCI_outOfSample": {
+      "ci": {
+        "lower": 0.03310694566477577,
+        "upper": 0.06804743813398535
+      },
+      "pointEstimate": 0.0506963989761383,
+      "n": 940,
+      "blockSize": 10,
+      "iterations": 2000,
+      "confidence": 0.95,
+      "excludesZero": true
+    },
+    "blendMinusMarketCI_outOfSample": {
+      "ci": {
+        "lower": -6.051232210348883e-18,
+        "upper": 1.4800513060993609e-18
+      },
+      "pointEstimate": -2.242222365225341e-18,
+      "n": 940,
+      "blockSize": 10,
+      "iterations": 2000,
+      "confidence": 0.95,
+      "excludesZero": false
+    }
+  },
+  "stabilityByCompetition": {
+    "ELC": {
+      "n": 124,
+      "meanMarketBrier": 0.6313,
+      "meanProductionBrier": 0.6352,
+      "marketBetter": true
+    },
+    "CL": {
+      "n": 74,
+      "meanMarketBrier": 0.5252,
+      "meanProductionBrier": 0.69,
+      "marketBetter": true
+    },
+    "MLS": {
+      "n": 86,
+      "meanMarketBrier": 0.5796,
+      "meanProductionBrier": 0.655,
+      "marketBetter": true
+    },
+    "EL": {
+      "n": 53,
+      "meanMarketBrier": 0.5931,
+      "meanProductionBrier": 0.6723,
+      "marketBetter": true
+    },
+    "BL1": {
+      "n": 71,
+      "meanMarketBrier": 0.5853,
+      "meanProductionBrier": 0.6248,
+      "marketBetter": true
+    },
+    "SA": {
+      "n": 84,
+      "meanMarketBrier": 0.5687,
+      "meanProductionBrier": 0.5905,
+      "marketBetter": true
+    },
+    "FL1": {
+      "n": 63,
+      "meanMarketBrier": 0.5631,
+      "meanProductionBrier": 0.6117,
+      "marketBetter": true
+    },
+    "PD": {
+      "n": 79,
+      "meanMarketBrier": 0.5291,
+      "meanProductionBrier": 0.5936,
+      "marketBetter": true
+    },
+    "BSA": {
+      "n": 69,
+      "meanMarketBrier": 0.5103,
+      "meanProductionBrier": 0.5818,
+      "marketBetter": true
+    },
+    "BSB": {
+      "n": 25,
+      "meanMarketBrier": 0.5618,
+      "meanProductionBrier": 0.6964,
+      "marketBetter": true
+    },
+    "PL": {
+      "n": 87,
+      "meanMarketBrier": 0.6221,
+      "meanProductionBrier": 0.6173,
+      "marketBetter": false
+    },
+    "DED": {
+      "n": 66,
+      "meanMarketBrier": 0.6211,
+      "meanProductionBrier": 0.6158,
+      "marketBetter": false
+    },
+    "PPL": {
+      "n": 52,
+      "meanMarketBrier": 0.4868,
+      "meanProductionBrier": 0.5696,
+      "marketBetter": true
+    }
+  }
+}

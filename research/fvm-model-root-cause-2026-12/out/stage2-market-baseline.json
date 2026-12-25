@@ -1,0 +1,136 @@
+{
+  "generatedAt": "2026-12-25T07:41:51.486Z",
+  "calibrationDualShadow": {
+    "market": {
+      "n": 1175,
+      "meanBrier": 0.5752,
+      "meanLogLoss": 0.9692,
+      "topPickAccuracy": 0.5379
+    },
+    "production": {
+      "n": 1175,
+      "meanBrier": 0.6294,
+      "meanLogLoss": 1.0504,
+      "topPickAccuracy": 0.4851
+    },
+    "challenger": {
+      "n": 1175,
+      "meanBrier": 0.624,
+      "meanLogLoss": 1.0382,
+      "topPickAccuracy": 0.4851
+    },
+    "v2h": {
+      "n": 1175,
+      "meanBrier": 0.6112,
+      "meanLogLoss": 1.0199,
+      "topPickAccuracy": 0.5089
+    },
+    "productionMinusMarketBrierCI": {
+      "ci": {
+        "lower": 0.038443941386295255,
+        "upper": 0.07014510479823034
+      },
+      "pointEstimate": 0.05420707820496522,
+      "n": 1175,
+      "blockSize": 10,
+      "iterations": 2000,
+      "confidence": 0.95,
+      "excludesZero": true
+    },
+    "challengerMinusMarketBrierCI": {
+      "ci": {
+        "lower": 0.03516720416807279,
+        "upper": 0.06190365413219291
+      },
+      "pointEstimate": 0.0488916256857704,
+      "n": 1175,
+      "blockSize": 10,
+      "iterations": 2000,
+      "confidence": 0.95,
+      "excludesZero": true
+    },
+    "v2hMinusMarketBrierCI": {
+      "ci": {
+        "lower": 0.023165431797158628,
+        "upper": 0.04810571605478587
+      },
+      "pointEstimate": 0.036059163666410876,
+      "n": 1175,
+      "blockSize": 10,
+      "iterations": 2000,
+      "confidence": 0.95,
+      "excludesZero": true
+    }
+  },
+  "calibrationV3": {
+    "n": 425,
+    "market": {
+      "meanBrier": 0.5735,
+      "meanLogLoss": 0.9675,
+      "topPickAccuracy": 0.5341
+    },
+    "v3": {
+      "meanBrier": 0.5952,
+      "meanLogLoss": 0.9972
+    },
+    "productionOnSameSubset": {
+      "meanBrier": 0.6066,
+      "meanLogLoss": 1.0169
+    },
+    "v3MinusMarketBrierCI": {
+      "ci": {
+        "lower": 0.009586202575725776,
+        "upper": 0.033748948672633346
+      },
+      "pointEstimate": 0.0217476361980517,
+      "n": 425,
+      "blockSize": 10,
+      "iterations": 2000,
+      "confidence": 0.95,
+      "excludesZero": true
+    },
+    "productionMinusMarketBrierCI": {
+      "ci": {
+        "lower": 0.01422238055428938,
+        "upper": 0.051454908886695204
+      },
+      "pointEstimate": 0.0330581207857667,
+      "n": 425,
+      "blockSize": 10,
+      "iterations": 2000,
+      "confidence": 0.95,
+      "excludesZero": true
+    }
+  },
+  "flatTopPickROIComparison": {
+    "note": "Контрфактуально: поставить 1u на топ-пик каждой модели по реальным закрывающим коэффициентам на ВСЕХ матчах (не только VALUE/NEAR) -- это ОЦЕНКА информативности топ-пика каждой модели, не реальная торговая стратегия (в реальности ставки ограничены категориями VALUE/NEAR и другими риск-гейтами).",
+    "market": {
+      "n": 1175,
+      "netProfitUnits": -2.6,
+      "roi": -0.0022,
+      "maxDrawdownUnits": 46.77,
+      "maxLosingStreak": 7
+    },
+    "production": {
+      "n": 1175,
+      "netProfitUnits": -25.66,
+      "roi": -0.0218,
+      "maxDrawdownUnits": 61.93,
+      "maxLosingStreak": 10
+    },
+    "challenger": {
+      "n": 1175,
+      "netProfitUnits": -0.2,
+      "roi": -0.0002,
+      "maxDrawdownUnits": 33.19,
+      "maxLosingStreak": 9
+    },
+    "v2h": {
+      "n": 1175,
+      "netProfitUnits": 44.96,
+      "roi": 0.0383,
+      "maxDrawdownUnits": 43.91,
+      "maxLosingStreak": 8
+    }
+  }
+}

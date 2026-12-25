@@ -1,0 +1,238 @@
+{
+  "generatedAt": "2026-12-25T07:44:28.529Z",
+  "ablation": {
+    "n": 853,
+    "teamStrengthAlone": {
+      "n": 853,
+      "meanBrier": 0.6522,
+      "meanLogLoss": 1.1018,
+      "topPickAccuracy": 0.4924
+    },
+    "formAlone": {
+      "n": 853,
+      "meanBrier": 0.6381,
+      "meanLogLoss": 1.0627,
+      "topPickAccuracy": 0.4771
+    },
+    "consensusBlended": {
+      "n": 853,
+      "meanBrier": 0.6275,
+      "meanLogLoss": 1.0477,
+      "topPickAccuracy": 0.4912
+    },
+    "blendMinusBestSingleComponentCI": {
+      "ci": {
+        "lower": 0.10609904317951965,
+        "upper": 0.1184010354654077
+      },
+      "pointEstimate": 0.11203741337826131,
+      "n": 853,
+      "blockSize": 10,
+      "iterations": 2000,
+      "confidence": 0.95,
+      "excludesZero": true
+    },
+    "note": "blendMinusBestSingleComponentCI > 0 означает, что смешивание teamStrength+form в среднем ХУЖЕ, чем просто взять лучший из двух компонентов постфактум (оракульно, не практически достижимо) -- используется только как диагностика потенциала, не как реальная альтернатива.",
+    "byTeamStrengthWeight": {
+      "0.3-0.49": {
+        "n": 187,
+        "meanBrier": 0.6445,
+        "meanLogLoss": 1.0727,
+        "topPickAccuracy": 0.4866
+      },
+      "0.5-0.69": {
+        "n": 666,
+        "meanBrier": 0.6228,
+        "meanLogLoss": 1.0406,
+        "topPickAccuracy": 0.4925
+      }
+    }
+  },
+  "underdogCheck": {
+    "note": "'Андердог' здесь -- сторона с НИЗКОЙ заявленной consensus-вероятностью (вместо фаворита); проверяем калибровку именно по заявленной вероятности топ-пика в каждом диапазоне (favorite confidence bands), что косвенно показывает завышение/занижение вероятностей по всему спектру, включая противоположную (андердог) сторону через дополнение.",
+    "consensusCalibrationByConfidenceBand": {
+      "favorite_<40": {
+        "n": 111,
+        "meanStatedConfidence": 0.378,
+        "realizedAccuracy": 0.414,
+        "overconfidenceGapPP": -3.7
+      },
+      "favorite_40-60": {
+        "n": 464,
+        "meanStatedConfidence": 0.493,
+        "realizedAccuracy": 0.442,
+        "overconfidenceGapPP": 5.2
+      },
+      "favorite_60-80": {
+        "n": 258,
+        "meanStatedConfidence": 0.684,
+        "realizedAccuracy": 0.601,
+        "overconfidenceGapPP": 8.3
+      },
+      "favorite_80-100": {
+        "n": 20,
+        "meanStatedConfidence": 0.831,
+        "realizedAccuracy": 0.65,
+        "overconfidenceGapPP": 18.1
+      }
+    },
+    "teamStrengthCalibrationByConfidenceBand": {
+      "favorite_<40": {
+        "n": 59,
+        "meanStatedConfidence": 0.38,
+        "realizedAccuracy": 0.407,
+        "overconfidenceGapPP": -2.6
+      },
+      "favorite_40-60": {
+        "n": 402,
+        "meanStatedConfidence": 0.498,
+        "realizedAccuracy": 0.445,
+        "overconfidenceGapPP": 5.2
+      },
+      "favorite_60-80": {
+        "n": 292,
+        "meanStatedConfidence": 0.697,
+        "realizedAccuracy": 0.527,
+        "overconfidenceGapPP": 16.9
+      },
+      "favorite_80-100": {
+        "n": 100,
+        "meanStatedConfidence": 0.859,
+        "realizedAccuracy": 0.63,
+        "overconfidenceGapPP": 22.9
+      }
+    },
+    "perSideCalibrationConsensus": {
+      "0-0.1": {
+        "n": 111,
+        "meanStated": 0.076,
+        "realized": 0.108,
+        "gapPP": -3.2
+      },
+      "0.1-0.2": {
+        "n": 424,
+        "meanStated": 0.158,
+        "realized": 0.238,
+        "gapPP": -8
+      },
+      "0.2-0.3": {
+        "n": 913,
+        "meanStated": 0.251,
+        "realized": 0.263,
+        "gapPP": -1.2
+      },
+      "0.3-0.4": {
+        "n": 369,
+        "meanStated": 0.343,
+        "realized": 0.344,
+        "gapPP": -0.1
+      },
+      "0.4-0.6": {
+        "n": 464,
+        "meanStated": 0.493,
+        "realized": 0.442,
+        "gapPP": 5.2
+      },
+      "0.6-0.8": {
+        "n": 258,
+        "meanStated": 0.684,
+        "realized": 0.601,
+        "gapPP": 8.3
+      },
+      "0.8-1.01": {
+        "n": 20,
+        "meanStated": 0.831,
+        "realized": 0.65,
+        "gapPP": 18.1
+      }
+    },
+    "perSideCalibrationTeamStrength": {
+      "0-0.1": {
+        "n": 268,
+        "meanStated": 0.065,
+        "realized": 0.213,
+        "gapPP": -14.8
+      },
+      "0.1-0.2": {
+        "n": 547,
+        "meanStated": 0.156,
+        "realized": 0.243,
+        "gapPP": -8.7
+      },
+      "0.2-0.3": {
+        "n": 665,
+        "meanStated": 0.243,
+        "realized": 0.259,
+        "gapPP": -1.5
+      },
+      "0.3-0.4": {
+        "n": 279,
+        "meanStated": 0.346,
+        "realized": 0.326,
+        "gapPP": 2
+      },
+      "0.4-0.6": {
+        "n": 408,
+        "meanStated": 0.496,
+        "realized": 0.449,
+        "gapPP": 4.8
+      },
+      "0.6-0.8": {
+        "n": 292,
+        "meanStated": 0.697,
+        "realized": 0.527,
+        "gapPP": 16.9
+      },
+      "0.8-1.01": {
+        "n": 100,
+        "meanStated": 0.859,
+        "realized": 0.63,
+        "gapPP": 22.9
+      }
+    },
+    "perSideCalibrationForm": {
+      "0-0.1": {
+        "n": 73,
+        "meanStated": 0.074,
+        "realized": 0.123,
+        "gapPP": -4.9
+      },
+      "0.1-0.2": {
+        "n": 365,
+        "meanStated": 0.155,
+        "realized": 0.222,
+        "gapPP": -6.6
+      },
+      "0.2-0.3": {
+        "n": 807,
+        "meanStated": 0.257,
+        "realized": 0.289,
+        "gapPP": -3.2
+      },
+      "0.3-0.4": {
+        "n": 654,
+        "meanStated": 0.332,
+        "realized": 0.298,
+        "gapPP": 3.4
+      },
+      "0.4-0.6": {
+        "n": 451,
+        "meanStated": 0.496,
+        "realized": 0.492,
+        "gapPP": 0.4
+      },
+      "0.6-0.8": {
+        "n": 193,
+        "meanStated": 0.671,
+        "realized": 0.523,
+        "gapPP": 14.8
+      },
+      "0.8-1.01": {
+        "n": 16,
+        "meanStated": 0.822,
+        "realized": 0.75,
+        "gapPP": 7.2
+      }
+    }
+  }
+}

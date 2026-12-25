@@ -1,0 +1,103 @@
+{
+  "generatedAt": "2026-12-25T07:46:12.870Z",
+  "n": 1175,
+  "note": "Разведка на ПОЛНЫХ данных -- без train/test разделения. Победитель должен быть перепроверен walk-forward в Этапе 5 без повторной настройки на holdout.",
+  "results": [
+    {
+      "label": "raw_market",
+      "n": 1175,
+      "meanBrier": 0.5752,
+      "meanLogLoss": 0.9692
+    },
+    {
+      "label": "blend_alpha=0(model)",
+      "n": 1175,
+      "meanBrier": 0.5752,
+      "meanLogLoss": 0.9692
+    },
+    {
+      "label": "blend_alpha=0.1(model)",
+      "n": 1175,
+      "meanBrier": 0.5759,
+      "meanLogLoss": 0.9704
+    },
+    {
+      "label": "blend_alpha=0.2(model)",
+      "n": 1175,
+      "meanBrier": 0.5776,
+      "meanLogLoss": 0.9731
+    },
+    {
+      "label": "blend_alpha=0.3(model)",
+      "n": 1175,
+      "meanBrier": 0.5804,
+      "meanLogLoss": 0.9772
+    },
+    {
+      "label": "blend_alpha=0.4(model)",
+      "n": 1175,
+      "meanBrier": 0.5843,
+      "meanLogLoss": 0.9826
+    },
+    {
+      "label": "blend_alpha=0.5(model)",
+      "n": 1175,
+      "meanBrier": 0.5892,
+      "meanLogLoss": 0.9893
+    },
+    {
+      "label": "blend_alpha=0.6(model)",
+      "n": 1175,
+      "meanBrier": 0.5951,
+      "meanLogLoss": 0.9975
+    },
+    {
+      "label": "blend_alpha=0.7(model)",
+      "n": 1175,
+      "meanBrier": 0.6021,
+      "meanLogLoss": 1.0073
+    },
+    {
+      "label": "blend_alpha=0.8(model)",
+      "n": 1175,
+      "meanBrier": 0.6102,
+      "meanLogLoss": 1.0189
+    },
+    {
+      "label": "isotonic_regression(28 блоков)",
+      "n": 1175,
+      "meanBrier": 0.6146,
+      "meanLogLoss": 1.0241
+    },
+    {
+      "label": "blend_alpha=0.9(model)",
+      "n": 1175,
+      "meanBrier": 0.6192,
+      "meanLogLoss": 1.0328
+    },
+    {
+      "label": "platt_scaling(a=-0.229, b=0.645)",
+      "n": 1175,
+      "meanBrier": 0.6204,
+      "meanLogLoss": 1.034
+    },
+    {
+      "label": "temperature_scaling(T=1.55, выбрано на полных данных -- см. Этап 5 для честной проверки)",
+      "n": 1175,
+      "meanBrier": 0.6206,
+      "meanLogLoss": 1.0343
+    },
+    {
+      "label": "raw_production",
+      "n": 1175,
+      "meanBrier": 0.6294,
+      "meanLogLoss": 1.0504
+    },
+    {
+      "label": "blend_alpha=1(model)",
+      "n": 1175,
+      "meanBrier": 0.6294,
+      "meanLogLoss": 1.0504
+    }
+  ]
+}
