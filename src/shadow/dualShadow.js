@@ -102,6 +102,14 @@ function buildClvBenchmark(prediction,benchmarkSeries,kickoff,actualResult){
   }
   if(entryObs===closingObs){
     base.reason=(base.reason?base.reason+";":"")+"SINGLE_OBSERVATION_NO_MOVEMENT_DATA";
+  }else if((new Date(entryObs.observedAt)-new Date(prediction.createdAt))/60000>90){
+    // If the market was STALE right when the bet was recorded, h2hBenchmark
+    // skips that tick entirely, so the first available benchmark can be
+    // hours or days after the real entry (prediction.createdAt/marketBenchmark
+    // .odds, used for price CLV). Using it as the entry no-vig reference
+    // would silently measure a shorter, later window than price CLV claims
+    // to describe the same bet over -- flag it instead of fabricating a number.
+    base.reason=(base.reason?base.reason+";":"")+"NO_PREMATCH_BENCHMARK_AT_ENTRY";
   }else{
     const entryNoVig=entryObs.closingCandidate.noVig?.[side]??null;
     if(Number.isFinite(entryNoVig)&&Number.isFinite(base.closing.noVig))base.noVigClv=Number((base.closing.noVig-entryNoVig).toFixed(4));
@@ -165,10 +173,16 @@ export function updateDualShadowHistory(file,fixtures,history,now=new Date().toI
     const key=snapshotKey(row);if(known.has(key))continue;
     additions.push({schemaVersion:1,type:"SHADOW_PREDICTION",snapshotKey:key,createdAt:now,kickoff:row.utcDate,fixtureId:String(row.id),home:row.home,away:row.away,competition:row.competition,competitionCode:row.competitionCode||null,productionCategory:row.category,models:row.shadow,disagreement:row.shadow.disagreement,marketBenchmark:row.best?{odds:row.best.odds,market:row.best.market,selection:row.best.label,bookmaker:row.best.bookmaker||null,benchmarkOnly:true}:null});known.add(key);
   }
+  // No value-based dedup: a confirmed-unchanged price on a later fresh tick
+  // must still update observedAt, or a genuine closing-time observation
+  // (prices simply didn't move) gets misclassified as a distant proxy
+  // because the last *stored* observation is still the old, stale timestamp.
+  // Only an exact repeat of the same tick (same snapshotKey+observedAt) is
+  // suppressed.
+  const seenBenchmarkTicks=new Set(benchmarks.map(row=>`${row.snapshotKey}|${row.observedAt}`));
   for(const row of fixtures||[]){
     if(!row.shadow||new Date(row.utcDate)<=new Date(now))continue;const key=snapshotKey(row),market=h2hBenchmark(row,now);if(!market)continue;
-    const previous=[...benchmarks,...additions].filter(x=>x.type==="SHADOW_MARKET_BENCHMARK"&&x.snapshotKey===key).at(-1);
-    if(previous&&KEYS.every(side=>previous.closingCandidate?.odds?.[side]===market.odds[side]))continue;
+    const dedupeKey=`${key}|${now}`;if(seenBenchmarkTicks.has(dedupeKey))continue;seenBenchmarkTicks.add(dedupeKey);
     additions.push({schemaVersion:1,type:"SHADOW_MARKET_BENCHMARK",snapshotKey:key,observedAt:now,closingCandidate:market});
   }
   for(const prediction of [...predictions,...additions.filter(row=>row.type==="SHADOW_PREDICTION")]){

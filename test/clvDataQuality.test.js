@@ -276,3 +276,46 @@ test("dual shadow CLV: a legacy prediction with no recorded selection never gues
   assert.equal(clv.noVigClv,null);
   assert.equal(clv.reason,"SELECTION_UNKNOWN_LEGACY_RECORD");
 });
+
+test("dual shadow CLV: a confirmed-unchanged fresh price near kickoff is a real closing line, not a stale proxy",()=>{
+  const target=file("shadow-clv-unchanged-fresh");
+  let production=analyseFixture(fixture,shadowContext(),shadowOdds(2.1,3.2,4.2),config);
+  let row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability)};
+  updateDualShadowHistory(target,[row],[],"2026-09-05T12:00:00Z");
+  // identical odds on every subsequent tick -- the price genuinely never moved
+  production=analyseFixture(fixture,shadowContext(),shadowOdds(2.1,3.2,4.2),config);
+  row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability)};
+  updateDualShadowHistory(target,[row],[],"2026-09-10T17:30:00Z");
+  updateDualShadowHistory(target,[],shadowHistory({home:2,away:1}),"2026-09-10T21:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  const benchmarks=events.filter(e=>e.type==="SHADOW_MARKET_BENCHMARK");
+  assert.equal(benchmarks.length,2,"a confirmed-unchanged fresh tick is still its own observation");
+  const clv=events.find(e=>e.type==="SHADOW_RESULT").clvBenchmark;
+  assert.equal(clv.closing.observedAt,"2026-09-10T17:30:00Z");
+  assert.equal(clv.closing.lineType,"CLOSING_LINE","30min before kickoff with a confirmed-fresh tick must not be misclassified as a distant proxy");
+});
+
+test("dual shadow CLV: entry no-vig unavailable when market was STALE at prediction time and only turned fresh much later",()=>{
+  const target=file("shadow-clv-stale-entry");
+  let production=analyseFixture(fixture,shadowContext(),shadowOdds(2.1,3.2,4.2),config);
+  let row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability),marketFreshness:"STALE"};
+  updateDualShadowHistory(target,[row],[],"2026-09-05T12:00:00Z");
+  // market only becomes FRESH two days later -- the first available benchmark
+  // is far later than the real entry (prediction.createdAt)
+  production=analyseFixture(fixture,shadowContext(),shadowOdds(1.9,3.3,4.4),config);
+  row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability)};
+  updateDualShadowHistory(target,[row],[],"2026-09-07T12:00:00Z");
+  production=analyseFixture(fixture,shadowContext(),shadowOdds(1.8,3.3,4.6),config);
+  row={...production,shadow:buildDualShadow(fixture,shadowContext(),production.consensusProbability)};
+  updateDualShadowHistory(target,[row],[],"2026-09-10T17:00:00Z");
+  updateDualShadowHistory(target,[],shadowHistory({home:2,away:1}),"2026-09-10T21:00:00Z");
+  const events=fs.readFileSync(target,"utf8").trim().split("\n").map(JSON.parse);
+  // the prediction itself was still recorded (odds were available even though
+  // the broader market snapshot was STALE that tick)
+  assert.equal(events.filter(e=>e.type==="SHADOW_PREDICTION").length,1);
+  assert.equal(events.filter(e=>e.type==="SHADOW_MARKET_BENCHMARK").length,2);
+  const clv=events.find(e=>e.type==="SHADOW_RESULT").clvBenchmark;
+  assert.equal(clv.noVigClv,null,"the first available benchmark is 2 days after the real entry -- must not be used as the entry no-vig reference");
+  assert.match(clv.reason,/NO_PREMATCH_BENCHMARK_AT_ENTRY/);
+  assert.ok(Number.isFinite(clv.priceClvPercent),"price CLV still uses the real recorded entry odds and is unaffected");
+});
