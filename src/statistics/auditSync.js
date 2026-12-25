@@ -49,10 +49,14 @@ function summarize({market,predictions,dual,v3}){
   const third=buildV3ShadowStatistics(v3);
   const baseline=buildPredictionStatistics(predictions);
   return {
+    // buildMarketBetStatistics already separates VALUE/NEAR (.categories) and
+    // now carries a .clv aggregate (overall + per category) alongside it.
     production:buildMarketBetStatistics(market),
     baseline:pick(baseline,"predictions completed pending accuracy brier logLoss"),
     shadow:{
       challenger:shadow.challenger,v2h:shadow.v2h,
+      clv:shadow.clv,
+      clvByCategory:Object.fromEntries(["VALUE","NEAR"].map(cat=>[cat,shadow.byProductionCategory?.[cat]?.clv??null])),
       ...pick(third,"predicted skipped failed pending completed"),
       v3:third.v3,independentPoisson:third.independentPoisson
     }
@@ -67,8 +71,10 @@ function signals(events){
   }
   return Array.from(unique,([key,row])=>{
     const result=results.get(key);
+    const clv=result?.clvBenchmark;
     return {...snapshot(row),score:pick(result?.score,"home away")??null,
-      gradedAt:result?.gradedAt??null,settlement:result?.settlement??null,unitProfit:result?.unitProfit??null};
+      gradedAt:result?.gradedAt??null,settlement:result?.settlement??null,unitProfit:result?.unitProfit??null,
+      clv:clv?{priceClvPercent:clv.priceClvPercent,noVigClv:clv.noVigClv,lineType:clv.closing?.lineType??null,reason:clv.reason??null}:null};
   });
 }
 
