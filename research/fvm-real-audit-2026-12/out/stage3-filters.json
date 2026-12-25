@@ -1,0 +1,506 @@
+{
+  "generatedAt": "2026-12-25T07:27:55.264Z",
+  "totalGradedBets": 280,
+  "modelAgreementCoverage": {
+    "enriched": 182,
+    "total": 280
+  },
+  "byFDS": {
+    "<50": {
+      "n": 38,
+      "wins": 21,
+      "winRate": 0.553,
+      "netProfitUnits": 14.11,
+      "roi": 0.3713,
+      "insufficientSample": false
+    },
+    "50-59": {
+      "n": 32,
+      "wins": 6,
+      "winRate": 0.188,
+      "netProfitUnits": -16.69,
+      "roi": -0.5216,
+      "insufficientSample": false
+    },
+    "60-69": {
+      "n": 59,
+      "wins": 19,
+      "winRate": 0.322,
+      "netProfitUnits": -14.36,
+      "roi": -0.2434,
+      "insufficientSample": false
+    },
+    "70-79": {
+      "n": 125,
+      "wins": 34,
+      "winRate": 0.272,
+      "netProfitUnits": -19.58,
+      "roi": -0.1566,
+      "insufficientSample": false
+    },
+    "80-100": {
+      "n": 26,
+      "wins": 10,
+      "winRate": 0.385,
+      "netProfitUnits": 1.2,
+      "roi": 0.0462,
+      "insufficientSample": false
+    }
+  },
+  "by_edge": {
+    "Q1 (<=5.2)": {
+      "n": 70,
+      "wins": 15,
+      "winRate": 0.214,
+      "netProfitUnits": -35.71,
+      "roi": -0.5101,
+      "insufficientSample": false
+    },
+    "Q2 (<=10.9)": {
+      "n": 70,
+      "wins": 24,
+      "winRate": 0.343,
+      "netProfitUnits": -10.94,
+      "roi": -0.1563,
+      "insufficientSample": false
+    },
+    "Q3 (<=20.5)": {
+      "n": 70,
+      "wins": 28,
+      "winRate": 0.4,
+      "netProfitUnits": 6.92,
+      "roi": 0.0989,
+      "insufficientSample": false
+    },
+    "Q4 (>20.5)": {
+      "n": 70,
+      "wins": 23,
+      "winRate": 0.329,
+      "netProfitUnits": 4.41,
+      "roi": 0.063,
+      "insufficientSample": false
+    }
+  },
+  "by_ev": {
+    "Q1 (<=16.2)": {
+      "n": 70,
+      "wins": 30,
+      "winRate": 0.429,
+      "netProfitUnits": -10.3,
+      "roi": -0.1471,
+      "insufficientSample": false
+    },
+    "Q2 (<=35.2)": {
+      "n": 70,
+      "wins": 21,
+      "winRate": 0.3,
+      "netProfitUnits": -20.86,
+      "roi": -0.298,
+      "insufficientSample": false
+    },
+    "Q3 (<=68.2)": {
+      "n": 70,
+      "wins": 22,
+      "winRate": 0.314,
+      "netProfitUnits": -1.9,
+      "roi": -0.0271,
+      "insufficientSample": false
+    },
+    "Q4 (>68.2)": {
+      "n": 70,
+      "wins": 17,
+      "winRate": 0.243,
+      "netProfitUnits": -2.26,
+      "roi": -0.0323,
+      "insufficientSample": false
+    }
+  },
+  "by_confidence": {
+    "Q1 (<=64.0)": {
+      "n": 84,
+      "wins": 29,
+      "winRate": 0.345,
+      "netProfitUnits": -8.16,
+      "roi": -0.0971,
+      "insufficientSample": false
+    },
+    "Q2 (<=66.0)": {
+      "n": 77,
+      "wins": 25,
+      "winRate": 0.325,
+      "netProfitUnits": -6.53,
+      "roi": -0.0848,
+      "insufficientSample": false
+    },
+    "Q3 (<=69.0)": {
+      "n": 68,
+      "wins": 21,
+      "winRate": 0.309,
+      "netProfitUnits": -12.05,
+      "roi": -0.1772,
+      "insufficientSample": false
+    },
+    "Q4 (>69.0)": {
+      "n": 51,
+      "wins": 15,
+      "winRate": 0.294,
+      "netProfitUnits": -8.58,
+      "roi": -0.1682,
+      "insufficientSample": false
+    }
+  },
+  "by_dataQuality": {
+    "Q1 (<=61.0)": {
+      "n": 75,
+      "wins": 30,
+      "winRate": 0.4,
+      "netProfitUnits": 6.53,
+      "roi": 0.0871,
+      "insufficientSample": false
+    },
+    "Q2 (<=65.0)": {
+      "n": 172,
+      "wins": 53,
+      "winRate": 0.308,
+      "netProfitUnits": -26.97,
+      "roi": -0.1568,
+      "insufficientSample": false
+    },
+    "Q3 (<=65.0)": {
+      "n": 0
+    },
+    "Q4 (>65.0)": {
+      "n": 33,
+      "wins": 7,
+      "winRate": 0.212,
+      "netProfitUnits": -14.88,
+      "roi": -0.4509,
+      "insufficientSample": false
+    }
+  },
+  "byModelAgreement": {
+    "<60": {
+      "n": 4,
+      "wins": 2,
+      "winRate": 0.5,
+      "netProfitUnits": 1.85,
+      "roi": 0.4625,
+      "insufficientSample": true
+    },
+    "60-74": {
+      "n": 23,
+      "wins": 7,
+      "winRate": 0.304,
+      "netProfitUnits": -8.12,
+      "roi": -0.353,
+      "insufficientSample": false
+    },
+    "75-89": {
+      "n": 119,
+      "wins": 37,
+      "winRate": 0.311,
+      "netProfitUnits": -18.36,
+      "roi": -0.1543,
+      "insufficientSample": false
+    },
+    "90-100": {
+      "n": 36,
+      "wins": 10,
+      "winRate": 0.278,
+      "netProfitUnits": -7.31,
+      "roi": -0.2031,
+      "insufficientSample": false
+    },
+    "note": "Только на подвыборке с обогащением (182 из 280)."
+  },
+  "byModelCoverage": {
+    "1": {
+      "n": 182,
+      "wins": 56,
+      "winRate": 0.308,
+      "netProfitUnits": -31.94,
+      "roi": -0.1755,
+      "insufficientSample": false
+    },
+    "note": "Только на подвыборке с обогащением."
+  },
+  "byOddsRange": {
+    "<1.5": {
+      "n": 9,
+      "wins": 7,
+      "winRate": 0.778,
+      "netProfitUnits": 0.65,
+      "roi": 0.0722,
+      "insufficientSample": true
+    },
+    "1.5-1.99": {
+      "n": 36,
+      "wins": 26,
+      "winRate": 0.722,
+      "netProfitUnits": 9.27,
+      "roi": 0.2575,
+      "insufficientSample": false
+    },
+    "2-2.99": {
+      "n": 75,
+      "wins": 31,
+      "winRate": 0.413,
+      "netProfitUnits": -2.73,
+      "roi": -0.0364,
+      "insufficientSample": false
+    },
+    "3-4.99": {
+      "n": 106,
+      "wins": 20,
+      "winRate": 0.189,
+      "netProfitUnits": -25.82,
+      "roi": -0.2436,
+      "insufficientSample": false
+    },
+    "5-9.99": {
+      "n": 42,
+      "wins": 6,
+      "winRate": 0.143,
+      "netProfitUnits": -4.69,
+      "roi": -0.1117,
+      "insufficientSample": false
+    },
+    ">=10": {
+      "n": 12,
+      "wins": 0,
+      "winRate": 0,
+      "netProfitUnits": -12,
+      "roi": -1,
+      "insufficientSample": false
+    }
+  },
+  "byMarket": {
+    "1X2": {
+      "n": 262,
+      "wins": 83,
+      "winRate": 0.317,
+      "netProfitUnits": -34.48,
+      "roi": -0.1316,
+      "insufficientSample": false
+    },
+    "OU": {
+      "n": 11,
+      "wins": 6,
+      "winRate": 0.545,
+      "netProfitUnits": 1.65,
+      "roi": 0.15,
+      "insufficientSample": false
+    },
+    "AH": {
+      "n": 7,
+      "wins": 1,
+      "winRate": 0.143,
+      "netProfitUnits": -2.49,
+      "roi": -0.3557,
+      "insufficientSample": true
+    }
+  },
+  "byLeague": {
+    "Premier League": {
+      "n": 24,
+      "wins": 5,
+      "winRate": 0.208,
+      "netProfitUnits": -6.04,
+      "roi": -0.2517,
+      "insufficientSample": false
+    },
+    "Championship": {
+      "n": 39,
+      "wins": 13,
+      "winRate": 0.333,
+      "netProfitUnits": -2.71,
+      "roi": -0.0695,
+      "insufficientSample": false
+    },
+    "Serie A": {
+      "n": 53,
+      "wins": 19,
+      "winRate": 0.358,
+      "netProfitUnits": -9.41,
+      "roi": -0.1775,
+      "insufficientSample": false
+    },
+    "Bundesliga": {
+      "n": 18,
+      "wins": 10,
+      "winRate": 0.556,
+      "netProfitUnits": 5.27,
+      "roi": 0.2928,
+      "insufficientSample": false
+    },
+    "La Liga": {
+      "n": 29,
+      "wins": 9,
+      "winRate": 0.31,
+      "netProfitUnits": -4.34,
+      "roi": -0.1497,
+      "insufficientSample": false
+    },
+    "Primeira Liga": {
+      "n": 25,
+      "wins": 6,
+      "winRate": 0.24,
+      "netProfitUnits": -13.1,
+      "roi": -0.524,
+      "insufficientSample": false
+    },
+    "Ligue 1": {
+      "n": 18,
+      "wins": 4,
+      "winRate": 0.222,
+      "netProfitUnits": -8.54,
+      "roi": -0.4744,
+      "insufficientSample": false
+    },
+    "Eredivisie": {
+      "n": 17,
+      "wins": 6,
+      "winRate": 0.353,
+      "netProfitUnits": 1.87,
+      "roi": 0.11,
+      "insufficientSample": false
+    },
+    "CONMEBOL Libertadores": {
+      "n": 5,
+      "wins": 1,
+      "winRate": 0.2,
+      "netProfitUnits": 0.71,
+      "roi": 0.142,
+      "insufficientSample": true
+    },
+    "UEFA Champions League": {
+      "n": 19,
+      "wins": 4,
+      "winRate": 0.211,
+      "netProfitUnits": -5.78,
+      "roi": -0.3042,
+      "insufficientSample": false
+    },
+    "Major League Soccer": {
+      "n": 12,
+      "wins": 4,
+      "winRate": 0.333,
+      "netProfitUnits": -2.21,
+      "roi": -0.1842,
+      "insufficientSample": false
+    },
+    "Serie B": {
+      "n": 6,
+      "wins": 3,
+      "winRate": 0.5,
+      "netProfitUnits": 1.74,
+      "roi": 0.29,
+      "insufficientSample": true
+    },
+    "UEFA Europa League": {
+      "n": 15,
+      "wins": 6,
+      "winRate": 0.4,
+      "netProfitUnits": 7.22,
+      "roi": 0.4813,
+      "insufficientSample": false
+    }
+  },
+  "fdsThresholdImpact": {
+    "FDS>=50": {
+      "wouldExcludeN": 38,
+      "wouldExcludeProfitableSignals": 21,
+      "excludedProfitableUnits": 30.61,
+      "wouldPreventLosingSignals": 16,
+      "preventedLossUnits": 16,
+      "keptN": 242,
+      "keptNetProfit": -49.43,
+      "keptRoi": -0.2043
+    },
+    "FDS>=60": {
+      "wouldExcludeN": 70,
+      "wouldExcludeProfitableSignals": 27,
+      "excludedProfitableUnits": 39.92,
+      "wouldPreventLosingSignals": 42,
+      "preventedLossUnits": 42,
+      "keptN": 210,
+      "keptNetProfit": -32.74,
+      "keptRoi": -0.1559
+    },
+    "FDS>=70": {
+      "wouldExcludeN": 129,
+      "wouldExcludeProfitableSignals": 46,
+      "excludedProfitableUnits": 64.56,
+      "wouldPreventLosingSignals": 81,
+      "preventedLossUnits": 81,
+      "keptN": 151,
+      "keptNetProfit": -18.38,
+      "keptRoi": -0.1217
+    },
+    "FDS>=80": {
+      "wouldExcludeN": 254,
+      "wouldExcludeProfitableSignals": 80,
+      "excludedProfitableUnits": 135.98,
+      "wouldPreventLosingSignals": 172,
+      "preventedLossUnits": 172,
+      "keptN": 26,
+      "keptNetProfit": 1.2,
+      "keptRoi": 0.0462
+    }
+  },
+  "splitPeriodValidation": {
+    "note": "Порог выбирается ТОЛЬКО по train (первые 70% по времени), затем проверяется на holdout (последние 30%) БЕЗ повторного подбора. Полный список всех порогов на train и holdout приводится -- не только 'выигравший'.",
+    "trainN": 196,
+    "holdoutN": 84,
+    "trainByThreshold": [
+      {
+        "t": 50,
+        "n": 162,
+        "roi": -0.29080246913580243
+      },
+      {
+        "t": 60,
+        "n": 138,
+        "roi": -0.24028985507246375
+      },
+      {
+        "t": 70,
+        "n": 87,
+        "roi": -0.17689655172413787
+      },
+      {
+        "t": 80,
+        "n": 20,
+        "roi": -0.02849999999999997
+      }
+    ],
+    "bestThresholdOnTrain": 80,
+    "holdoutResultForTrainWinner": {
+      "t": 80,
+      "n": 6,
+      "roi": 0.295
+    },
+    "holdoutByAllThresholds": [
+      {
+        "t": 50,
+        "n": 80,
+        "roi": -0.029000000000000015
+      },
+      {
+        "t": 60,
+        "n": 72,
+        "roi": 0.005833333333333345
+      },
+      {
+        "t": 70,
+        "n": 64,
+        "roi": -0.04671875
+      },
+      {
+        "t": 80,
+        "n": 6,
+        "roi": 0.295
+      }
+    ]
+  }
+}

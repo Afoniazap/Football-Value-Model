@@ -1,0 +1,152 @@
+{
+  "generatedAt": "2026-12-25T07:29:55.667Z",
+  "thresholds": {
+    "minEdge": 4,
+    "minEv": 5,
+    "minConfidence": 70,
+    "minDataQuality": 70,
+    "minStability": 70
+  },
+  "decisionMetricsSource": "REAL",
+  "totals": {
+    "predictions": 1273,
+    "graded": 1216,
+    "reconstructed": 1105
+  },
+  "calibrationProductionVsV2H": {
+    "n": 1216,
+    "meanProductionBrier": 0.6276,
+    "meanV2HBrier": 0.6105,
+    "brierDiffCI": {
+      "ci": {
+        "lower": 0.004478256719086127,
+        "upper": 0.02955135961733027
+      },
+      "pointEstimate": 0.017125568409820963,
+      "n": 1216,
+      "blockSize": 10,
+      "iterations": 2000,
+      "confidence": 0.95,
+      "excludesZero": true
+    },
+    "meanProductionLogLoss": 1.0481,
+    "meanV2HLogLoss": 1.019,
+    "logLossDiffCI": {
+      "ci": {
+        "lower": 0.009298315892933612,
+        "upper": 0.050293277945943536
+      },
+      "pointEstimate": 0.029073321779186242,
+      "n": 1216,
+      "blockSize": 10,
+      "iterations": 2000,
+      "confidence": 0.95,
+      "excludesZero": true
+    }
+  },
+  "calibrationStabilityOverTime": {
+    "firstHalf": {
+      "n": 608,
+      "brierDiffCI": {
+        "ci": {
+          "lower": 0.013947963974638553,
+          "upper": 0.05067740854552319
+        },
+        "pointEstimate": 0.032464140806622716,
+        "n": 608,
+        "blockSize": 10,
+        "iterations": 2000,
+        "confidence": 0.95,
+        "excludesZero": true
+      }
+    },
+    "secondHalf": {
+      "n": 608,
+      "brierDiffCI": {
+        "ci": {
+          "lower": -0.011376545948338252,
+          "upper": 0.019026343746843574
+        },
+        "pointEstimate": 0.0017869960130192368,
+        "n": 608,
+        "blockSize": 10,
+        "iterations": 2000,
+        "confidence": 0.95,
+        "excludesZero": false
+      }
+    }
+  },
+  "categoryTransitionMatrix": {
+    "VALUE": {
+      "VALUE": 7,
+      "NEAR": 0,
+      "WAIT": 0,
+      "NO_BET": 0
+    },
+    "NEAR": {
+      "VALUE": 0,
+      "NEAR": 156,
+      "WAIT": 0,
+      "NO_BET": 47
+    },
+    "WAIT": {
+      "VALUE": 0,
+      "NEAR": 2,
+      "WAIT": 0,
+      "NO_BET": 20
+    },
+    "NO_BET": {
+      "VALUE": 3,
+      "NEAR": 17,
+      "WAIT": 0,
+      "NO_BET": 853
+    }
+  },
+  "v2hCounterfactualBacktest": {
+    "n": 10,
+    "wins": 2,
+    "netProfitUnits": -6.29,
+    "roi": -0.629,
+    "drawdownAndStreak": {
+      "maxDrawdownUnits": 6.29,
+      "maxLosingStreak": 5,
+      "finalEquity": -6.29
+    },
+    "roiCI": {
+      "ci": {
+        "lower": -1,
+        "upper": -0.22700000000000004
+      },
+      "pointEstimate": -0.629,
+      "n": 10,
+      "blockSize": 3,
+      "iterations": 2000,
+      "confidence": 0.95,
+      "excludesZero": true
+    }
+  },
+  "productionRealBacktestOnOverlap": {
+    "n": 194,
+    "netProfitUnits": -35.84,
+    "roi": -0.1847,
+    "note": "n мал -- это те же реальные 1X2 VALUE-ставки Production, что и в Этапе 2, но ограниченные пересечением с матчами, где есть dual-shadow benchmark"
+  },
+  "v3CalibrationVsProduction": {
+    "n": 437,
+    "meanProductionBrier": 0.6018,
+    "meanV3Brier": 0.5909,
+    "meanIndependentPoissonBrier": 0.5909,
+    "brierDiffCI": {
+      "ci": {
+        "lower": -0.006205514744367562,
+        "upper": 0.027584823093847115
+      },
+      "pointEstimate": 0.010903208144171388,
+      "n": 437,
+      "blockSize": 10,
+      "iterations": 2000,
+      "confidence": 0.95,
+      "excludesZero": false
+    }
+  }
+}

@@ -1,0 +1,338 @@
+{
+  "generatedAt": "2026-12-25T07:25:12.803Z",
+  "recordCounts": {
+    "predictions": 6647,
+    "marketBets": 570,
+    "dualShadow": 4199,
+    "v3Shadow": 1629
+  },
+  "note": "Количество строк журнала НЕ равно количеству уникальных ставок -- см. recordCounts по типам события ниже и completeness.",
+  "eventTypeCounts": {
+    "predictions": {
+      "PREDICTION": 1460,
+      "RESULT": 1384,
+      "SNAPSHOT": 2542,
+      "TRANSITION": 140,
+      "SNAPSHOT_RESULT": 1121
+    },
+    "marketBets": {
+      "MARKET_BET_PREDICTION": 290,
+      "MARKET_BET_RESULT": 280
+    },
+    "dualShadow": {
+      "SHADOW_PREDICTION": 1273,
+      "SHADOW_MARKET_BENCHMARK": 1710,
+      "SHADOW_RESULT": 1216
+    },
+    "v3Shadow": {
+      "V3_SKIPPED": 754,
+      "V3_PREDICTION": 438,
+      "V3_RESULT": 437
+    }
+  },
+  "duplicates": [
+    {
+      "label": "PREDICTION.snapshotKey (исключая записи без ключа)",
+      "totalEvents": 1458,
+      "uniqueKeys": 1458,
+      "duplicateKeys": 0,
+      "sampleDuplicates": []
+    },
+    {
+      "label": "RESULT.snapshotKey",
+      "totalEvents": 1384,
+      "uniqueKeys": 1384,
+      "duplicateKeys": 0,
+      "sampleDuplicates": []
+    },
+    {
+      "label": "SNAPSHOT.fixtureKey+scanId",
+      "totalEvents": 2542,
+      "uniqueKeys": 2542,
+      "duplicateKeys": 0,
+      "sampleDuplicates": []
+    },
+    {
+      "label": "SNAPSHOT_RESULT.fixtureKey",
+      "totalEvents": 1121,
+      "uniqueKeys": 1121,
+      "duplicateKeys": 0,
+      "sampleDuplicates": []
+    },
+    {
+      "label": "MARKET_BET_PREDICTION.snapshotKey",
+      "totalEvents": 290,
+      "uniqueKeys": 290,
+      "duplicateKeys": 0,
+      "sampleDuplicates": []
+    },
+    {
+      "label": "MARKET_BET_RESULT.snapshotKey",
+      "totalEvents": 280,
+      "uniqueKeys": 280,
+      "duplicateKeys": 0,
+      "sampleDuplicates": []
+    },
+    {
+      "label": "SHADOW_PREDICTION.snapshotKey",
+      "totalEvents": 1273,
+      "uniqueKeys": 1273,
+      "duplicateKeys": 0,
+      "sampleDuplicates": []
+    },
+    {
+      "label": "SHADOW_RESULT.snapshotKey",
+      "totalEvents": 1216,
+      "uniqueKeys": 1216,
+      "duplicateKeys": 0,
+      "sampleDuplicates": []
+    },
+    {
+      "label": "V3_PREDICTION.snapshotKey",
+      "totalEvents": 438,
+      "uniqueKeys": 438,
+      "duplicateKeys": 0,
+      "sampleDuplicates": []
+    },
+    {
+      "label": "V3_RESULT.snapshotKey",
+      "totalEvents": 437,
+      "uniqueKeys": 437,
+      "duplicateKeys": 0,
+      "sampleDuplicates": []
+    }
+  ],
+  "predictionsMissingSnapshotKey": {
+    "count": 2,
+    "note": "Бутстрап-артефакт: первые 2 записи системы (2026-08-27, schemaVersion 1), до того как в PREDICTION добавили snapshotKey/modelVersion. Безобидно, 2 из 6647 строк.",
+    "sample": [
+      {
+        "schemaVersion": 1,
+        "type": "PREDICTION",
+        "fixtureId": "1570336",
+        "createdAt": "2026-08-27T14:42:01.305Z",
+        "kickoff": "2026-08-27T18:30:00+00:00",
+        "home": "Celta Vigo",
+        "away": "Osasuna",
+        "competition": "La Liga",
+        "competitionCode": "PD",
+        "probability": {
+          "home": 0.18547725378925137,
+          "draw": 0.6699102977232424,
+          "away": 0.1446124484875062
+        },
+        "category": "WAIT",
+        "dataQuality": 13,
+        "stability": 96,
+        "consensus": 100,
+        "market": null
+      },
+      {
+        "schemaVersion": 1,
+        "type": "PREDICTION",
+        "fixtureId": "1570335",
+        "createdAt": "2026-08-27T14:42:01.305Z",
+        "kickoff": "2026-08-27T19:00:00+00:00",
+        "home": "Barcelona",
+        "away": "Athletic Club",
+        "competition": "La Liga",
+        "competitionCode": "PD",
+        "probability": {
+          "home": 0.9419346553918982,
+          "draw": 0.0497238987119509,
+          "away": 0.00834144589615074
+        },
+        "category": "WAIT",
+        "dataQuality": 13,
+        "stability": 98,
+        "consensus": 100,
+        "market": null
+      }
+    ]
+  },
+  "completeness": {
+    "predictionResult": {
+      "predictions": 1460,
+      "results": 1384,
+      "orphanPredictions": 77,
+      "orphanResults": 2,
+      "sampleOrphanResults": [
+        "2026-08-27T19:00|barcelona|athletic|production-baseline-v1",
+        "2026-08-27T18:30|celta vigo|osasuna|production-baseline-v1"
+      ]
+    },
+    "snapshotSnapshotResult": {
+      "predictions": 2542,
+      "results": 1121,
+      "orphanPredictions": 354,
+      "orphanResults": 0,
+      "sampleOrphanResults": []
+    },
+    "marketBet": {
+      "predictions": 290,
+      "results": 280,
+      "orphanPredictions": 10,
+      "orphanResults": 0,
+      "sampleOrphanResults": []
+    },
+    "shadow": {
+      "predictions": 1273,
+      "results": 1216,
+      "orphanPredictions": 57,
+      "orphanResults": 0,
+      "sampleOrphanResults": []
+    },
+    "v3": {
+      "predictions": 438,
+      "results": 437,
+      "orphanPredictions": 1,
+      "orphanResults": 0,
+      "sampleOrphanResults": []
+    }
+  },
+  "temporalBounds": {
+    "predictions_createdAt": {
+      "min": "2026-08-27T14:42:01.305Z",
+      "max": "2026-12-22T17:17:08.329Z",
+      "n": 1460
+    },
+    "results_gradedAt": {
+      "min": "2026-08-28T15:47:02.393Z",
+      "max": "2026-12-23T16:36:12.450Z",
+      "n": 1384
+    },
+    "snapshots_createdAt": {
+      "min": "2026-09-09T14:03:03.607Z",
+      "max": "2026-12-22T17:17:08.329Z",
+      "n": 2542
+    },
+    "marketBets_createdAt": {
+      "min": "2026-09-05T10:58:28.856Z",
+      "max": "2026-12-21T17:21:31.248Z",
+      "n": 290
+    },
+    "dualShadow_createdAt": {
+      "min": "2026-08-31T07:15:47.949Z",
+      "max": "2026-12-22T17:17:08.329Z",
+      "n": 1273
+    },
+    "v3_createdAt": {
+      "min": "2026-10-08T18:32:24.122Z",
+      "max": "2026-12-21T17:21:31.248Z",
+      "n": 438
+    }
+  },
+  "modelVersions": {
+    "predictionModelVersion": {
+      "MISSING": 2,
+      "production-baseline-v1": 1458
+    },
+    "marketBetModelVersion": {
+      "production-market-v1": 290
+    },
+    "shadowChallengerVersion": {
+      "CHALLENGER_MODEL_V1_CALIBRATED": 1273
+    },
+    "shadowV2HVersion": {
+      "BASELINE_V2_H_SHADOW_2024": 1273
+    },
+    "v3ModelVersion": {
+      "v3-dixon-coles-phase2-v1": 438
+    },
+    "snapshotSchemaVersion": {
+      "2": 2542
+    }
+  },
+  "snapshotSchemaEvolution": {
+    "fieldCoverage": {
+      "modelAgreement": {
+        "present": 1834,
+        "total": 2542,
+        "share": 0.7214791502753737
+      },
+      "modelCoverage": {
+        "present": 1834,
+        "total": 2542,
+        "share": 0.7214791502753737
+      },
+      "redFlags": {
+        "present": 1834,
+        "total": 2542,
+        "share": 0.7214791502753737
+      },
+      "consensusWeights": {
+        "present": 1699,
+        "total": 2542,
+        "share": 0.6683713611329661
+      },
+      "teamStrengthProbability": {
+        "present": 1699,
+        "total": 2542,
+        "share": 0.6683713611329661
+      }
+    },
+    "firstSeenDate": {
+      "modelAgreement": "2026-09-20T08:11:11.341Z",
+      "modelCoverage": "2026-09-20T08:11:11.341Z",
+      "redFlags": "2026-09-20T08:11:11.341Z",
+      "consensusWeights": "2026-09-20T08:11:11.341Z",
+      "teamStrengthProbability": "2026-09-20T08:11:11.341Z"
+    }
+  },
+  "actualVsScoreConsistency": {
+    "predictionResult": {
+      "checked": 1384,
+      "mismatches": 0,
+      "sampleMismatches": []
+    },
+    "shadowResult": {
+      "checked": 1216,
+      "mismatches": 0,
+      "sampleMismatches": []
+    },
+    "v3Result": {
+      "checked": 437,
+      "mismatches": 0,
+      "sampleMismatches": []
+    }
+  },
+  "temporalLeakage": {
+    "predictionBeforeKickoff": {
+      "checked": 1460,
+      "violations": 0,
+      "sampleViolations": []
+    },
+    "snapshotBeforeKickoff": {
+      "checked": 2542,
+      "violations": 0,
+      "sampleViolations": []
+    },
+    "marketBetBeforeKickoff": {
+      "checked": 290,
+      "violations": 0,
+      "sampleViolations": []
+    },
+    "shadowBeforeKickoff": {
+      "checked": 1273,
+      "violations": 0,
+      "sampleViolations": []
+    }
+  },
+  "v3TrainingLeakage": {
+    "checked": 438,
+    "violations": 0,
+    "sampleViolations": []
+  },
+  "settlementAudit": {
+    "marketBets": {
+      "checked": 280,
+      "inconsistent": 0,
+      "sampleInconsistent": []
+    },
+    "snapshotResults": {
+      "checked": 1121,
+      "inconsistent": 0,
+      "sampleInconsistent": []
+    }
+  }
+}

@@ -1,0 +1,379 @@
+{
+  "generatedAt": "2026-12-25T07:26:26.972Z",
+  "referenceNow": "2026-12-22T17:17:08.329Z",
+  "note": "referenceNow = дата последней доступной расчитанной ставки (gradedAt), не текущая дата сессии -- периоды отсчитываются от последних реальных данных, а не произвольно.",
+  "pendingUngraded": 10,
+  "byPeriodAndCategory": {
+    "last_3d": {
+      "VALUE": {
+        "n": 0
+      },
+      "NEAR": {
+        "n": 15,
+        "wins": 6,
+        "losses": 9,
+        "pushes": 0,
+        "halfLosses": 0,
+        "halfWins": 0,
+        "netProfitUnits": 0.79,
+        "roi": 0.0527,
+        "avgOdds": 4.249,
+        "expectedRoi": 0.3574,
+        "calibration": {
+          "n": 15,
+          "brier": 0.2229,
+          "meanStatedProbability": 0.428,
+          "realizedHitRate": 0.4,
+          "overconfidenceGapPP": 2.8
+        },
+        "maxDrawdownUnits": 6,
+        "maxLosingStreak": 6,
+        "netProfitCI95": {
+          "lower": -0.707,
+          "upper": 1.165,
+          "excludesZero": false
+        }
+      },
+      "ALL": {
+        "n": 15,
+        "wins": 6,
+        "losses": 9,
+        "pushes": 0,
+        "halfLosses": 0,
+        "halfWins": 0,
+        "netProfitUnits": 0.79,
+        "roi": 0.0527,
+        "avgOdds": 4.249,
+        "expectedRoi": 0.3574,
+        "calibration": {
+          "n": 15,
+          "brier": 0.2229,
+          "meanStatedProbability": 0.428,
+          "realizedHitRate": 0.4,
+          "overconfidenceGapPP": 2.8
+        },
+        "maxDrawdownUnits": 6,
+        "maxLosingStreak": 6,
+        "netProfitCI95": {
+          "lower": -0.707,
+          "upper": 1.165,
+          "excludesZero": false
+        }
+      }
+    },
+    "last_7d": {
+      "VALUE": {
+        "n": 0
+      },
+      "NEAR": {
+        "n": 15,
+        "wins": 6,
+        "losses": 9,
+        "pushes": 0,
+        "halfLosses": 0,
+        "halfWins": 0,
+        "netProfitUnits": 0.79,
+        "roi": 0.0527,
+        "avgOdds": 4.249,
+        "expectedRoi": 0.3574,
+        "calibration": {
+          "n": 15,
+          "brier": 0.2229,
+          "meanStatedProbability": 0.428,
+          "realizedHitRate": 0.4,
+          "overconfidenceGapPP": 2.8
+        },
+        "maxDrawdownUnits": 6,
+        "maxLosingStreak": 6,
+        "netProfitCI95": {
+          "lower": -0.707,
+          "upper": 1.165,
+          "excludesZero": false
+        }
+      },
+      "ALL": {
+        "n": 15,
+        "wins": 6,
+        "losses": 9,
+        "pushes": 0,
+        "halfLosses": 0,
+        "halfWins": 0,
+        "netProfitUnits": 0.79,
+        "roi": 0.0527,
+        "avgOdds": 4.249,
+        "expectedRoi": 0.3574,
+        "calibration": {
+          "n": 15,
+          "brier": 0.2229,
+          "meanStatedProbability": 0.428,
+          "realizedHitRate": 0.4,
+          "overconfidenceGapPP": 2.8
+        },
+        "maxDrawdownUnits": 6,
+        "maxLosingStreak": 6,
+        "netProfitCI95": {
+          "lower": -0.707,
+          "upper": 1.165,
+          "excludesZero": false
+        }
+      }
+    },
+    "last_14d": {
+      "VALUE": {
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "pushes": 0,
+        "halfLosses": 0,
+        "halfWins": 0,
+        "netProfitUnits": -0.99,
+        "roi": -0.33,
+        "avgOdds": 4.25,
+        "expectedRoi": 0.7327,
+        "calibration": {
+          "n": 3,
+          "brier": 0.1128,
+          "meanStatedProbability": 0.4773,
+          "realizedHitRate": 0.3333,
+          "overconfidenceGapPP": 14.4
+        },
+        "maxDrawdownUnits": 2,
+        "maxLosingStreak": 2,
+        "netProfitCI95": {
+          "lower": -1,
+          "upper": 0.34,
+          "excludesZero": false
+        }
+      },
+      "NEAR": {
+        "n": 40,
+        "wins": 14,
+        "losses": 26,
+        "pushes": 0,
+        "halfLosses": 0,
+        "halfWins": 0,
+        "netProfitUnits": 4.52,
+        "roi": 0.113,
+        "avgOdds": 4.046,
+        "expectedRoi": 0.4985,
+        "calibration": {
+          "n": 40,
+          "brier": 0.2643,
+          "meanStatedProbability": 0.4704,
+          "realizedHitRate": 0.35,
+          "overconfidenceGapPP": 12
+        },
+        "maxDrawdownUnits": 12.3,
+        "maxLosingStreak": 7,
+        "netProfitCI95": {
+          "lower": -0.466,
+          "upper": 0.473,
+          "excludesZero": false
+        }
+      },
+      "ALL": {
+        "n": 43,
+        "wins": 15,
+        "losses": 28,
+        "pushes": 0,
+        "halfLosses": 0,
+        "halfWins": 0,
+        "netProfitUnits": 3.53,
+        "roi": 0.0821,
+        "avgOdds": 4.061,
+        "expectedRoi": 0.5149,
+        "calibration": {
+          "n": 43,
+          "brier": 0.2537,
+          "meanStatedProbability": 0.4709,
+          "realizedHitRate": 0.3488,
+          "overconfidenceGapPP": 12.2
+        },
+        "maxDrawdownUnits": 13.29,
+        "maxLosingStreak": 7,
+        "netProfitCI95": {
+          "lower": -0.449,
+          "upper": 0.426,
+          "excludesZero": false
+        }
+      }
+    },
+    "last_30d": {
+      "VALUE": {
+        "n": 3,
+        "wins": 1,
+        "losses": 2,
+        "pushes": 0,
+        "halfLosses": 0,
+        "halfWins": 0,
+        "netProfitUnits": -0.99,
+        "roi": -0.33,
+        "avgOdds": 4.25,
+        "expectedRoi": 0.7327,
+        "calibration": {
+          "n": 3,
+          "brier": 0.1128,
+          "meanStatedProbability": 0.4773,
+          "realizedHitRate": 0.3333,
+          "overconfidenceGapPP": 14.4
+        },
+        "maxDrawdownUnits": 2,
+        "maxLosingStreak": 2,
+        "netProfitCI95": {
+          "lower": -1,
+          "upper": 0.34,
+          "excludesZero": false
+        }
+      },
+      "NEAR": {
+        "n": 104,
+        "wins": 37,
+        "losses": 67,
+        "pushes": 0,
+        "halfLosses": 0,
+        "halfWins": 0,
+        "netProfitUnits": -2.37,
+        "roi": -0.0228,
+        "avgOdds": 4.074,
+        "expectedRoi": 0.4938,
+        "calibration": {
+          "n": 104,
+          "brier": 0.221,
+          "meanStatedProbability": 0.4709,
+          "realizedHitRate": 0.3558,
+          "overconfidenceGapPP": 11.5
+        },
+        "maxDrawdownUnits": 18.75,
+        "maxLosingStreak": 7,
+        "netProfitCI95": {
+          "lower": -0.296,
+          "upper": 0.155,
+          "excludesZero": false
+        }
+      },
+      "ALL": {
+        "n": 107,
+        "wins": 38,
+        "losses": 69,
+        "pushes": 0,
+        "halfLosses": 0,
+        "halfWins": 0,
+        "netProfitUnits": -3.36,
+        "roi": -0.0314,
+        "avgOdds": 4.079,
+        "expectedRoi": 0.5005,
+        "calibration": {
+          "n": 107,
+          "brier": 0.218,
+          "meanStatedProbability": 0.4711,
+          "realizedHitRate": 0.3551,
+          "overconfidenceGapPP": 11.6
+        },
+        "maxDrawdownUnits": 19.74,
+        "maxLosingStreak": 7,
+        "netProfitCI95": {
+          "lower": -0.298,
+          "upper": 0.136,
+          "excludesZero": false
+        }
+      }
+    },
+    "all_history": {
+      "VALUE": {
+        "n": 12,
+        "wins": 4,
+        "losses": 8,
+        "pushes": 0,
+        "halfLosses": 0,
+        "halfWins": 0,
+        "netProfitUnits": -1.9,
+        "roi": -0.1583,
+        "avgOdds": 3.698,
+        "expectedRoi": 0.5267,
+        "calibration": {
+          "n": 12,
+          "brier": 0.1705,
+          "meanStatedProbability": 0.4797,
+          "realizedHitRate": 0.3333,
+          "overconfidenceGapPP": 14.6
+        },
+        "maxDrawdownUnits": 5.72,
+        "maxLosingStreak": 4,
+        "netProfitCI95": {
+          "lower": -0.717,
+          "upper": -0.002,
+          "excludesZero": true
+        }
+      },
+      "NEAR": {
+        "n": 268,
+        "wins": 86,
+        "losses": 180,
+        "pushes": 1,
+        "halfLosses": 1,
+        "halfWins": 0,
+        "netProfitUnits": -33.42,
+        "roi": -0.1247,
+        "avgOdds": 3.867,
+        "expectedRoi": 0.5621,
+        "calibration": {
+          "n": 266,
+          "brier": 0.2116,
+          "meanStatedProbability": 0.4859,
+          "realizedHitRate": 0.3233,
+          "overconfidenceGapPP": 16.3
+        },
+        "maxDrawdownUnits": 57.36,
+        "maxLosingStreak": 11,
+        "netProfitCI95": {
+          "lower": -0.312,
+          "upper": 0.03,
+          "excludesZero": false
+        }
+      },
+      "ALL": {
+        "n": 280,
+        "wins": 90,
+        "losses": 188,
+        "pushes": 1,
+        "halfLosses": 1,
+        "halfWins": 0,
+        "netProfitUnits": -35.32,
+        "roi": -0.1261,
+        "avgOdds": 3.859,
+        "expectedRoi": 0.5606,
+        "calibration": {
+          "n": 278,
+          "brier": 0.2098,
+          "meanStatedProbability": 0.4856,
+          "realizedHitRate": 0.3237,
+          "overconfidenceGapPP": 16.2
+        },
+        "maxDrawdownUnits": 59.26,
+        "maxLosingStreak": 11,
+        "netProfitCI95": {
+          "lower": -0.308,
+          "upper": 0.024,
+          "excludesZero": false
+        }
+      }
+    }
+  },
+  "firstSeenVsLastPreMatch": {
+    "note": "Оба варианта считаются одинаково и приводятся вместе -- не выбирается более выгодный задним числом. 'First Seen' и 'Last Pre-Match' берутся из разных снапшотов одного fixtureKey; категория VALUE/NEAR проверяется на СВОЁМ снапшоте каждого варианта (а не предполагается одинаковой).",
+    "firstSeen": {
+      "n": 202,
+      "wins": 66,
+      "winRate": 0.327,
+      "netProfitUnits": -24.97,
+      "roi": -0.1236
+    },
+    "lastPreMatch": {
+      "n": 214,
+      "wins": 69,
+      "winRate": 0.322,
+      "netProfitUnits": -34.56,
+      "roi": -0.1615
+    }
+  }
+}
