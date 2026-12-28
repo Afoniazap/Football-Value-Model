@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { appendLocalHistory, normalizeHistoryMatch } from "./localHistory.js";
+import { apiFootballRegulationScore, footballDataRegulationScore } from "./regulationScore.js";
 import { mapApiFootballCompetitionCode } from "../connectors/apiFootball.js";
 
 const API_FINISHED = new Set(["FT", "AET", "PEN"]);
@@ -29,7 +30,7 @@ function apiFootballMatch(value) {
     competitionCode: mapApiFootballCompetitionCode(value.league),
     homeTeam: value.teams.home,
     awayTeam: value.teams.away,
-    score: { fullTime: { home: value.goals?.home, away: value.goals?.away } },
+    score: { fullTime: apiFootballRegulationScore(value) },
     statistics: value.statistics ?? null
   };
 }
@@ -44,7 +45,7 @@ function footballDataMatch(value) {
     season: value.season?.startDate ?? null,
     homeTeam: value.homeTeam,
     awayTeam: value.awayTeam,
-    score: { fullTime: value.score?.fullTime ?? null },
+    score: { fullTime: footballDataRegulationScore(value.score) },
     statistics: value.statistics ?? null
   };
 }

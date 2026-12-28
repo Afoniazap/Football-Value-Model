@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { computeBenchmark } from "./odds.js";
+import { apiFootballRegulationScore } from "../history/regulationScore.js";
 
 const BASE = "https://v3.football.api-sports.io";
 const DAY_MS = 86_400_000;
@@ -424,20 +425,12 @@ export async function getApiFootballCompetitionContext(key, leagueId, season) {
       name: m.teams?.away?.name
     },
     score: {
-      fullTime: {
-        home: Number.isFinite(Number(m.goals?.home))
-          ? Number(m.goals.home)
-          : null,
-        away: Number.isFinite(Number(m.goals?.away))
-          ? Number(m.goals.away)
-          : null
-      }
+      fullTime: apiFootballRegulationScore(m)
     }
   })).filter(m =>
     m.homeTeam.id &&
     m.awayTeam.id &&
-    Number.isFinite(m.score.fullTime.home) &&
-    Number.isFinite(m.score.fullTime.away)
+    m.score.fullTime
   );
 
   function buildTable(mode="TOTAL") {
@@ -549,16 +542,12 @@ export async function getFinishedFixturesForDate(key, date) {
       },
 
       score: {
-        fullTime: {
-          home: Number(m.goals?.home),
-          away: Number(m.goals?.away)
-        }
+        fullTime: apiFootballRegulationScore(m)
       }
     }))
     .filter(m =>
       m.homeTeam.id &&
       m.awayTeam.id &&
-      Number.isFinite(m.score.fullTime.home) &&
-      Number.isFinite(m.score.fullTime.away)
+      m.score.fullTime
     );
 }

@@ -59,7 +59,7 @@ export function updatePredictionHistory(filePath,results,history,now=new Date().
     additions.push({schemaVersion:1,type:"PREDICTION",snapshotKey,modelVersion:PRODUCTION_MODEL_VERSION,fixtureId:String(row.id),createdAt:now,kickoff:row.utcDate,home:row.home,away:row.away,
       competition:row.competition,competitionCode:row.competitionCode||null,probability:row.consensusProbability,category:row.category,
       dataQuality:row.dataQuality,stability:row.stability,consensus:row.consensusScore,
-      market:row.best?{market:row.best.market,selection:row.best.selection,odds:row.best.odds}:null});
+      market:row.best?{market:row.best.market,selection:row.best.label??row.best.selection??null,odds:row.best.odds}:null});
   }
   for(const prediction of [...events,...additions].filter(x=>x.type==="PREDICTION")){
     const snapshotKey=predictionKey(prediction);
@@ -102,7 +102,7 @@ function modelWeights(teamStrength,form){
 // available yet, so downstream comparisons never mistake "missing" for 0.
 function snapshotFields(row){
   const b=row.best||null;
-  const num=value=>Number.isFinite(Number(value))?Number(value):null;
+  const num=value=>value===null||value===undefined||value===""||!Number.isFinite(Number(value))?null:Number(value);
   const prob=p=>validProbability(p)?{home:num(p.home),draw:num(p.draw),away:num(p.away)}:null;
   const teamStrength=(row.models||[]).find(m=>m.name==="Team Strength")||null;
   const form=(row.models||[]).find(m=>m.name==="Opponent-adjusted Form proxy")||null;

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { canonicalTeamName, sameTeamIdentity, teamIdentityEvidence } from "./teamAliases.js";
+import { goalOrNull } from "./regulationScore.js";
 import { MIN_GAMES_FOR_MATURE_STANDINGS } from "./competitionBaseline.js";
 
 const FINISHED_STATUSES = new Set(["FT", "AET", "PEN", "FINISHED"]);
@@ -16,11 +17,6 @@ function canonical(value = "") {
     .replace(/\s+/g, " ");
 }
 
-function finiteScore(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
-}
-
 export function normalizeHistoryMatch(match, provenance, fetchedAt = new Date().toISOString()) {
   const playedAt = match.playedAt || match.utcDate || match.fixture?.date || null;
   const home = match.homeTeam || match.teams?.home || {};
@@ -33,7 +29,7 @@ export function normalizeHistoryMatch(match, provenance, fetchedAt = new Date().
   // 0:0 included — must win over `fullTime`. Never derive it by arithmetic
   // (fullTime minus penalties): only trust a score the provider itself
   // reports as the regulation result.
-  // Number.isFinite (not finiteScore's Number(...)-coercing helper) on the
+  // Number.isFinite (no string coercion) on the
   // raw field: null/undefined must read as "absent", not coerce to 0 — a
   // genuine 0:0 regulation score has to stay 0:0, not get treated as missing.
   const rawRegularHome = match.score?.regularTime?.home;
@@ -41,8 +37,8 @@ export function normalizeHistoryMatch(match, provenance, fetchedAt = new Date().
   const hasRegularTime = Number.isFinite(rawRegularHome) && Number.isFinite(rawRegularAway);
   const regularHomeGoals = hasRegularTime ? rawRegularHome : null;
   const regularAwayGoals = hasRegularTime ? rawRegularAway : null;
-  const homeGoals = hasRegularTime ? regularHomeGoals : finiteScore(match.score?.fullTime?.home ?? match.goals?.home);
-  const awayGoals = hasRegularTime ? regularAwayGoals : finiteScore(match.score?.fullTime?.away ?? match.goals?.away);
+  const homeGoals = hasRegularTime ? regularHomeGoals : goalOrNull(match.score?.fullTime?.home ?? match.goals?.home);
+  const awayGoals = hasRegularTime ? regularAwayGoals : goalOrNull(match.score?.fullTime?.away ?? match.goals?.away);
   const source = String(provenance || match.provenance?.source || "UNKNOWN").toUpperCase();
   const sourceFixtureId = String(match.sourceFixtureId || match.id || match.fixture?.id || "");
   const seasonValue = typeof match.season === "object"
