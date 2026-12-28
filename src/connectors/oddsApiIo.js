@@ -29,16 +29,29 @@ function match(fixture,events){
   });
   return found?{event:found.event,score:found.confidence}:null;
 }
-function marketKey(name=""){const n=String(name).toLowerCase();if(["ml","moneyline","moneyline_3way","match winner","1x2","h2h"].includes(n))return"h2h";if(n.includes("handicap")||n==="spread")return"spreads";if(n.includes("total")||n.includes("over/under"))return"totals";return null;}
+// Exact full-time goal markets only. Substring matching ("total"/"handicap")
+// also accepted "Corners Totals", "Totals HT", "Team Total Home" or the 3-way
+// "European Handicap" and priced them against the full-time score matrix.
+// Unknown names are dropped and reported in perFixture[id].ignoredMarkets.
+const MARKET_NAMES={
+  h2h:["ml","moneyline","moneyline 3way","match winner","1x2","h2h"],
+  spreads:["spread","spreads","handicap","asian handicap","alternative spread","alternative asian handicap"],
+  totals:["total","totals","total goals","over/under","goals over/under","alternative totals","alternative total goals"]
+};
+const MARKET_KEYS=new Map(Object.entries(MARKET_NAMES).flatMap(([key,names])=>names.map(name=>[name,key])));
+function marketName(raw){return String(raw.key||raw.name||raw.market||raw.market_type||"");}
+function marketKey(name){return MARKET_KEYS.get(name.toLowerCase().replace(/[_\s]+/g," ").trim())||null;}
 function marketPoint(row){
   for(const value of [row.point,row.hdp,row.line]){if(value===null||value===undefined||value==="")continue;const point=Number(value);if(Number.isFinite(point))return point;}
   return null;
 }
 function normalizeMarket(raw,home,away){
-  const key=marketKey(raw.key||raw.name||raw.market||raw.market_type);if(!key)return null;
+  const key=marketKey(marketName(raw));if(!key)return null;
   const outcomes=[];
   for(const row of raw.outcomes||raw.odds||[]){
     const point=marketPoint(row),lineRequired=key==="spreads"||key==="totals";
+    // A quoted draw makes it a 3-way (European) handicap, not an Asian line.
+    if(key==="spreads"&&Number(row.draw)>1)continue;
     if(Number.isFinite(Number(row.home))&&(!lineRequired||point!==null))outcomes.push({name:home,price:Number(row.home),point:key==="spreads"?point:undefined});
     if(Number.isFinite(Number(row.draw)))outcomes.push({name:"Draw",price:Number(row.draw),point:row.line});
     if(Number.isFinite(Number(row.away))&&(!lineRequired||point!==null))outcomes.push({name:away,price:Number(row.away),point:key==="spreads"?-point:undefined});
@@ -56,7 +69,8 @@ function normalizeOdds(row,event,matchConfidence=null){
   const teams=eventTeams(event);
   const entries=Array.isArray(row.bookmakers)?row.bookmakers.map(b=>[b.title||b.name,b.markets||b.bets||[]]):Object.entries(row.bookmakers||{});
   const bookmakers=entries.map(([title,markets])=>({title,markets:(markets||[]).map(m=>normalizeMarket(m,teams.home,teams.away)).filter(Boolean)})).filter(b=>b.title&&b.markets.length);
-  return {id:String(event.id||event.eventId||""),home_team:teams.home,away_team:teams.away,commence_time:eventDate(event),bookmakers,matchConfidence};
+  const ignoredMarkets=[...new Set(entries.flatMap(([,markets])=>markets||[]).map(marketName).filter(name=>name&&!marketKey(name)))].sort();
+  return {id:String(event.id||event.eventId||""),home_team:teams.home,away_team:teams.away,commence_time:eventDate(event),bookmakers,matchConfidence,ignoredMarkets};
 }
 
 export async function getOddsApiIoMarkets({apiKey,bookmakers,fixtures,cacheDir,cacheMinutes=15,request=fetch}){
@@ -108,6 +122,7 @@ export async function getOddsApiIoMarkets({apiKey,bookmakers,fixtures,cacheDir,c
     if(!row){diagnostic.reason="ODDS_NOT_RETURNED";continue;}
     diagnostic.oddsReturned=true;
     const normalized=normalizeOdds(row,item.event,item.matchConfidence);diagnostic.bookmakers=normalized.bookmakers.length;
+    if(normalized.ignoredMarkets.length)diagnostic.ignoredMarkets=normalized.ignoredMarkets;
     if(normalized.bookmakers.length){byFixtureId[item.fixture.id]=normalized;diagnostic.reason="QUOTE_FOUND";}
     else diagnostic.reason="NO_NORMALIZED_BOOKMAKERS";
   }

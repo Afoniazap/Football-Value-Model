@@ -74,6 +74,15 @@ export function matchOddsEvent(fixture, events) {
   return matchOddsEventDetailed(fixture, events)?.event || null;
 }
 
+// A provider can list an event with no usable price yet. Such an event must not
+// count as covered, otherwise the secondary providers are never asked.
+export function matchQuotedOddsEvent(fixture, events) {
+  const event = matchOddsEvent(fixture, events);
+  const quoted = (event?.bookmakers || []).some(book => (book.markets || []).some(market =>
+    ["h2h", "spreads", "totals"].includes(market.key) && (market.outcomes || []).some(x => Number(x.price) > 1)));
+  return quoted ? event : null;
+}
+
 function outcomeMap(market) {
   return Object.fromEntries((market?.outcomes || []).map(x => [
     `${x.name}|${x.point ?? ""}`, x.price

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { footballDataRegulationScore } from "../history/regulationScore.js";
 
 const BASE = "https://api.football-data.org/v4";
 let runtime={cacheDir:null,now:()=>Date.now(),fetchImpl:(...args)=>fetch(...args),rateLimitBackoffMs:60_000};
@@ -100,6 +101,14 @@ export async function getFinishedCompetitionSeason(token,code,season){
   return data?.matches||[];
 }
 
+// Form reads score.fullTime directly from this live context, so it must already
+// be the 90-minute score; rows without a score are dropped, not read as 0:0.
+function regulationMatches(matches){
+  return matches.map(match=>({match,fullTime:footballDataRegulationScore(match.score)}))
+    .filter(row=>row.fullTime)
+    .map(({match,fullTime})=>({...match,score:{...match.score,fullTime}}));
+}
+
 export async function getCompetitionContext(token, code) {
   const errors=[];
   const [standings, finished, scheduled] = await Promise.all([
@@ -109,7 +118,7 @@ export async function getCompetitionContext(token, code) {
   ]);
   return {
     standings,
-    finished: (finished?.matches || []).slice(-500),
+    finished: regulationMatches(finished?.matches || []).slice(-500),
     scheduled: scheduled?.matches || [],
     contextMeta:{source:"FOOTBALL_DATA",errors}
   };

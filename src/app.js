@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { beginFootballDataRefresh, getFootballDataTelemetry, getUpcomingMatches, getCompetitionContext, getFinishedCompetitionSeason, getFinishedFootballDataMatchesForDate, configureFootballData } from "./connectors/footballData.js";
-import { getOddsForCompetitionResult, matchOddsEvent, extractMarkets } from "./connectors/odds.js";
+import { getOddsForCompetitionResult, matchOddsEvent, matchQuotedOddsEvent, extractMarkets } from "./connectors/odds.js";
 import { getOddsApiIoMarkets } from "./connectors/oddsApiIo.js";
 import { analyseFixture } from "./engine/analyse.js";
 import { alignContextTeamIds } from "./engine/contextIds.js";
@@ -292,7 +292,7 @@ async function refresh(){
       if(result.status!=="OK")primaryHealth.reasons.push(`${code}:${result.reason||result.status}`);
       if(primaryHealth.status==="NOT_NEEDED"||result.status==="OK")primaryHealth.status=result.status;
     }
-    const primaryCovered=new Set(fixtures.filter(f=>matchOddsEvent(f,odds[f.competitionCode]||[])).map(f=>f.id));
+    const primaryCovered=new Set(fixtures.filter(f=>matchQuotedOddsEvent(f,odds[f.competitionCode]||[])).map(f=>f.id));
     const oddsApiIo=await getOddsApiIoMarkets({
       apiKey:env.ODDS_API_IO_KEY?.trim(),
       bookmakers:env.ODDS_API_IO_BOOKMAKERS?.trim(),
@@ -303,7 +303,7 @@ async function refresh(){
     const marketErrors=new Set();
     if(primaryHealth.reasons.length)marketErrors.add(`The Odds API: ${primaryHealth.reasons.join(", ")}`);
     if(oddsApiIo.errors.length)marketErrors.add(`odds-api.io: ${oddsApiIo.errors.join(", ")}`);
-    state.providers.market={primary:primaryHealth,oddsApiIo:{status:oddsApiIo.status,requests:oddsApiIo.requests,cacheHits:oddsApiIo.cacheHits,supported:oddsApiIo.supported,mappedSupported:oddsApiIo.mappedSupported,matched:oddsApiIo.matched,reasons:Object.values(oddsApiIo.perFixture||{}).reduce((out,row)=>(out[row.reason]=(out[row.reason]||0)+1,out),{})},apiFootballOdds:{status:"NOT_NEEDED",attempted:0,requests:0,cacheHits:0,matched:0,reasons:[]}};
+    state.providers.market={primary:primaryHealth,oddsApiIo:{status:oddsApiIo.status,requests:oddsApiIo.requests,cacheHits:oddsApiIo.cacheHits,supported:oddsApiIo.supported,mappedSupported:oddsApiIo.mappedSupported,matched:oddsApiIo.matched,reasons:Object.values(oddsApiIo.perFixture||{}).reduce((out,row)=>(out[row.reason]=(out[row.reason]||0)+1,out),{}),ignoredMarkets:[...new Set(Object.values(oddsApiIo.perFixture||{}).flatMap(row=>row.ignoredMarkets||[]))].sort()},apiFootballOdds:{status:"NOT_NEEDED",attempted:0,requests:0,cacheHits:0,matched:0,reasons:[]}};
     state.stage="4/9 Independent Models";
 
     // Сначала завершаем весь каскад рынков. Запросы injuries/lineups не должны
@@ -324,7 +324,7 @@ async function refresh(){
 
     const rawMarkets=new Map(),snapshotEntries=[];
     for(const f of fixtures){
-      const event=matchOddsEvent(f,odds[f.competitionCode]||[]);
+      const event=matchQuotedOddsEvent(f,odds[f.competitionCode]||[]);
       const oddsApiIoEvent=oddsApiIo.byFixtureId[f.id]||null;
       const apiFootballMarket=apiFootballMarkets[String(f.apiFootballFixtureId)]||null;
       const freshMarket=event?{...extractMarkets(event),source:"THE_ODDS_API"}:oddsApiIoEvent?{...extractMarkets(oddsApiIoEvent),source:"ODDS_API_IO"}:apiFootballMarket?{...apiFootballMarket,source:"API_FOOTBALL"}:null;
@@ -412,7 +412,7 @@ async function refresh(){
       })};
 
       const fixtureWithMarketDiagnostic={...f,contextDiagnostic:fixtureContextDiagnostic,marketDiagnostic:{
-        primary:event?"MATCHED":primaryHealth.status,
+        primary:event?"MATCHED":matchOddsEvent(f,odds[f.competitionCode]||[])?"MATCHED_NO_QUOTES":primaryHealth.status,
         oddsApiIo:oddsApiIoEvent?"MATCHED":oddsApiIo.perFixture?.[f.id]?.reason||oddsApiIo.status,
         apiFootballOdds:marketData?.source==="API_FOOTBALL"?"MATCHED":marketData?"NOT_NEEDED":apiFootballReason||"NO_QUOTES",
         selectedSource:marketData?.source||null,
