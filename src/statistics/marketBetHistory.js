@@ -190,12 +190,21 @@ function summarize(predictions,resultByKey){
     outcomes:Object.fromEntries(["WIN","HALF_WIN","PUSH","HALF_LOSS","LOSS","VOID"].map(key=>[key,graded.filter(row=>row.settlement===key).length])),
     clv:summarizeClv(graded)};
 }
+const VALUE_ORIGINS=["FDS_FIRST","GATES_ONLY"];
+export function valueOriginOf(row){
+  return row.category==="VALUE" && VALUE_ORIGINS.includes(row.valueOrigin) ? row.valueOrigin : null;
+}
+
 export function buildMarketBetStatistics(events){
   const predictions=[...new Map(events.filter(row=>row.type==="MARKET_BET_PREDICTION"&&row.schemaVersion===2).map(row=>[row.snapshotKey,row])).values()];
   const resultByKey=new Map(events.filter(row=>row.type==="MARKET_BET_RESULT").map(row=>[row.snapshotKey,row]));
   const categories=Object.fromEntries(["VALUE","NEAR"].map(category=>[category,summarize(predictions.filter(row=>row.category===category),resultByKey)]));
+  const values=predictions.filter(row=>row.category==="VALUE");
+  const byValueOrigin=Object.fromEntries([...VALUE_ORIGINS,"UNKNOWN"].map(origin=>[
+    origin,summarize(values.filter(row=>(valueOriginOf(row)??"UNKNOWN")===origin),resultByKey)
+  ]));
   const byMarket=[...new Set(predictions.map(row=>row.market))].sort().map(market=>({market,...summarize(predictions.filter(row=>row.market===market),resultByKey)}));
-  return {...summarize(predictions,resultByKey),categories,byMarket,ungradableLegacy:events.filter(row=>row.type==="MARKET_BET_PREDICTION"&&row.schemaVersion!==2).length};
+  return {...summarize(predictions,resultByKey),categories,byValueOrigin,byMarket,ungradableLegacy:events.filter(row=>row.type==="MARKET_BET_PREDICTION"&&row.schemaVersion!==2).length};
 }
 export function loadMarketBetStatistics(filePath){return buildMarketBetStatistics(readEvents(filePath));}
 export function updateMarketBetHistory(filePath,results,history,now=new Date().toISOString()){
@@ -203,7 +212,7 @@ export function updateMarketBetHistory(filePath,results,history,now=new Date().t
   for(const row of results||[]){
     const best=row.best||{},snapshotKey=marketKey(row),selection=best.label||best.selection;
     if(!["VALUE","NEAR"].includes(row.category)||predicted.has(snapshotKey)||new Date(row.utcDate)<=new Date(now)||!selection||!finite(best.odds)||!finite(best.probability)||!finite(best.marketFair))continue;
-    additions.push({schemaVersion:2,type:"MARKET_BET_PREDICTION",recordType:"PREDICTION",snapshotKey,modelVersion:MARKET_BET_MODEL_VERSION,fixtureId:String(row.id),createdAt:now,kickoff:row.utcDate,home:row.home,away:row.away,competition:row.competition,category:row.category,
+    additions.push({schemaVersion:2,type:"MARKET_BET_PREDICTION",recordType:"PREDICTION",snapshotKey,modelVersion:MARKET_BET_MODEL_VERSION,fixtureId:String(row.id),createdAt:now,kickoff:row.utcDate,home:row.home,away:row.away,competition:row.competition,category:row.category,valueOrigin:valueOriginOf(row),
       market:best.market,selection,line:normalizedLine(best.line),odds:Number(best.odds),bookmaker:best.bookmaker||null,modelProbability:Number(best.probability),fairMarketProbability:Number(best.marketFair),edge:Number(best.edge),ev:Number(best.ev),confidence:Number(best.confidence),dataQuality:Number(row.dataQuality),stability:finite(row.stability)?Number(row.stability):null,fds:Number(best.fds),stakePercent:finite(best.stakePercent??row.stakePercent)?Number(best.stakePercent??row.stakePercent):null,
       marketFreshness:row.marketFreshness||null,marketAgreement:Number.isFinite(row.marketAgreement)?row.marketAgreement:null,
       bookmakerCount:Number.isFinite(row.marketDiagnostic?.normalizedBookmakers)?row.marketDiagnostic.normalizedBookmakers:null,quoteFetchedAt:row.marketFetchedAt||null,

@@ -37,3 +37,39 @@ test("among several passing candidates the highest FDS wins",()=>{
   assert.equal(result.category,"VALUE");
   assert.equal(result.best,result.markets[0]);
 });
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { updateMarketBetHistory } from "../src/statistics/marketBetHistory.js";
+import { updatePredictionSnapshots } from "../src/statistics/predictionHistory.js";
+import { reports } from "../src/statistics/auditSync.js";
+
+test("tag only VALUE picks that displaced the previous eligible FDS leader",()=>{
+  assert.equal(run([1.95,1.87]).valueOrigin,"FDS_FIRST");
+  assert.equal(run([2.3,1.62]).valueOrigin,"GATES_ONLY");
+  assert.equal(run([2.6,1.5],{...CONFIG,minConfidence:95}).valueOrigin,null);
+});
+
+test("audit preserves first bet origin across refreshes, excludes capped NEAR and separates legacy VALUE",t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"fvm-origin-"));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const file=path.join(dir,"market-bets.jsonl"), now="2026-08-26T12:00:00Z";
+  const added=run([2.3,1.62]), old=run([1.95,1.87]);
+  const rows=[added,{...added,category:"NEAR"},{...old,id:"2",home:"Gamma"},
+    {...old,id:"3",home:"Delta",valueOrigin:undefined}];
+  updateMarketBetHistory(file,rows,[],now);
+  updatePredictionSnapshots(path.join(dir,"predictions.jsonl"),[added],now);
+  updateMarketBetHistory(file,[old],[],now);
+  const end="2026-08-26T22:00:00Z";
+  updateMarketBetHistory(file,[],[{playedAt:F.utcDate,sourceFixtureId:F.id,provenance:{source:"API_FOOTBALL"},
+    status:"FT",score:{fullTime:{home:0,away:1}}}],end);
+  const files=reports(dir,end), day=files["days/2026-08-26.json"];
+  assert.deepEqual(day.signals.map(s=>s.valueOrigin),["GATES_ONLY",null,"FDS_FIRST",null]);
+  assert.equal(day.timelines[0].firstSeen.valueOrigin,"GATES_ONLY");
+  const groups=day.production.byValueOrigin;
+  assert.equal(groups.GATES_ONLY.roi,added.best.odds-1);
+  assert.equal(groups.FDS_FIRST.predictions,1);
+  assert.equal(groups.UNKNOWN.predictions,1);
+  assert.deepEqual(files["latest.json"].cumulative.production.byValueOrigin,groups);
+});

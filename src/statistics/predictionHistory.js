@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { canonicalTeamName } from "../history/teamAliases.js";
 import { matchHistoryRow } from "../history/resultMatching.js";
-import { settleMarket, profitForSettlement } from "./marketBetHistory.js";
+import { settleMarket, profitForSettlement, valueOriginOf } from "./marketBetHistory.js";
 
 export const PRODUCTION_MODEL_VERSION="production-baseline-v1";
 
@@ -122,7 +122,7 @@ function snapshotFields(row){
     dataQuality:num(row.dataQuality),
     stability:(b&&(b.market==="OU"||b.market==="AH"))?null:num(row.stability),
     fds:num(b?.fds),
-    category:row.category,
+    category:row.category,valueOrigin:valueOriginOf(row),
     marketFreshness:row.marketFreshness??row.marketDiagnostic?.freshness??null,
     // TEAM STRENGTH / FORM — structured numbers straight off consensus.models,
     // never reconstructed from explanation text (task section 2, CRITICAL).
@@ -164,7 +164,7 @@ function snapshotFields(row){
 // equal instead of comparing content — a silent dedup bug, not a fix, so
 // those fields are recorded on every material snapshot but don't themselves
 // trigger one.
-const MATERIAL_FIELDS=["market","selection","line","odds","modelProbability","edge","ev","confidence","dataQuality","stability","fds","category","lambdaHome","lambdaAway","baselineSource","baselineFreshness"];
+const MATERIAL_FIELDS=["market","selection","line","odds","modelProbability","edge","ev","confidence","dataQuality","stability","fds","category","valueOrigin","lambdaHome","lambdaAway","baselineSource","baselineFreshness"];
 function materialSignature(snapshot){return MATERIAL_FIELDS.map(field=>snapshot[field]).join("|");}
 
 /**

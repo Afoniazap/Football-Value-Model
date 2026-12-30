@@ -173,6 +173,8 @@ export function analyseFixture(fixture, context, oddsData, config, squadData=nul
 
   return {
     ...fixture, category, reason, classification:stage.classification,
+    // eligible[0] is the pre-PR #22 choice on these same quotes.
+    valueOrigin: category === "VALUE" ? (best === eligible[0] ? "FDS_FIRST" : "GATES_ONLY") : null,
     dataQuality, dataQualityV2, stability, consensusScore:cons.agreement,
     modelAgreement:cons.agreement, modelCoverage:cons.modelCoverage, modelsAvailable:cons.modelsAvailable,
     stabilityV2: {
