@@ -10,7 +10,7 @@ const kyiv=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Kyiv"});
 const dateOf=iso=>kyiv.format(new Date(iso));
 const pick=(row,fields)=>row && Object.fromEntries(fields.split(" ").map(k=>[k,
   ["number","string","boolean"].includes(typeof row[k])?row[k]:null]));
-const snapshot=row=>pick(row,"fixtureId kickoff competition createdAt category market selection line odds modelProbability edge ev fds");
+const snapshot=row=>pick(row,"fixtureId kickoff competition createdAt category valueOrigin market selection line odds modelProbability edge ev fds");
 
 export function recordRun(dir,at,complete){
   fs.mkdirSync(dir,{recursive:true});

@@ -131,28 +131,31 @@ export function analyseFixture(fixture, context, oddsData, config, squadData=nul
     (extremeExpectedGoals && (c.market==="OU"||c.market==="AH")) ||
     (degradedSingleModel1x2 && c.market==="1X2")
   );
-  const best = ranked.find(eligibleForBest) || null;
+  // Same market-scope test used above to null out Confidence's stability
+  // contribution for OU/AH (Section 12): `stability` here is the FIXTURE's
+  // 1X2 Agreement-derived figure, which describes agreement between Team
+  // Strength and Form on the 1X2 outcome — OU/AH never blends Form, so this
+  // number is not evidence about an OU/AH candidate either way. Requiring
+  // it in the VALUE gate for OU/AH silently borrowed an unrelated market's
+  // stability to gate a market it says nothing about (confirmed forensic
+  // audit finding). The gate is dropped for OU/AH, not defaulted to pass or
+  // fail — the same "N/A contributes nothing" semantics Confidence already
+  // uses above, applied to a boolean gate instead of a weighted sum.
+  const passesValueGates = c => c.edge >= config.minEdge &&
+    c.ev >= config.minEv &&
+    c.confidence >= config.minConfidence &&
+    dataQuality >= config.minDataQuality &&
+    (isSingleModelMarket(c.market) || stability >= config.minStability);
+  // Gates first, FDS second (owner decision 2026-12-28): a candidate that
+  // fails the VALUE gates must not hide one that passes all of them just
+  // because its edge/EV give it a higher FDS. With no passing candidate the
+  // choice is the highest FDS, as before.
+  const eligible = ranked.filter(eligibleForBest);
+  const best = eligible.find(passesValueGates) || eligible[0] || null;
   let category = "WAIT", reason = "Нет доступных коэффициентов для подтверждения value.";
 
   if (best) {
-    // Same market-scope test used above to null out Confidence's stability
-    // contribution for OU/AH (Section 12): `stability` here is the FIXTURE's
-    // 1X2 Agreement-derived figure, which describes agreement between Team
-    // Strength and Form on the 1X2 outcome — OU/AH never blends Form, so this
-    // number is not evidence about an OU/AH candidate either way. Requiring
-    // it in the VALUE gate for OU/AH silently borrowed an unrelated market's
-    // stability to gate a market it says nothing about (confirmed forensic
-    // audit finding). The gate is dropped for OU/AH, not defaulted to pass or
-    // fail — the same "N/A contributes nothing" semantics Confidence already
-    // uses one line above, applied to a boolean gate instead of a weighted sum.
-    const stabilityApplicable = !isSingleModelMarket(best.market);
-    const passes = best.edge >= config.minEdge &&
-      best.ev >= config.minEv &&
-      best.confidence >= config.minConfidence &&
-      dataQuality >= config.minDataQuality &&
-      (!stabilityApplicable || stability >= config.minStability);
-
-    if (passes) {
+    if (passesValueGates(best)) {
       category = "VALUE";
       reason = "Прошёл все пороги FVM v1.0.";
     } else if (
@@ -170,6 +173,8 @@ export function analyseFixture(fixture, context, oddsData, config, squadData=nul
 
   return {
     ...fixture, category, reason, classification:stage.classification,
+    // eligible[0] is the pre-PR #22 choice on these same quotes.
+    valueOrigin: category === "VALUE" ? (best === eligible[0] ? "FDS_FIRST" : "GATES_ONLY") : null,
     dataQuality, dataQualityV2, stability, consensusScore:cons.agreement,
     modelAgreement:cons.agreement, modelCoverage:cons.modelCoverage, modelsAvailable:cons.modelsAvailable,
     stabilityV2: {
